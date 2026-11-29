@@ -13,12 +13,11 @@ import type {
 import type { CaptureBundle } from '../services/capture.js';
 import type { ScheduleConflict } from '../services/conflicts.js';
 import {
-  formatJalaliDate,
-  formatJalaliDisplay,
-  formatJalaliTime,
+  formatDisplayDate,
+  formatDisplayDateTime,
+  formatDisplayTime,
   getZonedDateKey,
   TEHRAN_TIME_ZONE,
-  toPersianDigits,
 } from '../services/time.js';
 
 const HTML_ESCAPES: Record<string, string> = {
@@ -38,26 +37,26 @@ interface FormatOptions {
 }
 
 const PRIORITY_META: Record<TaskPriority, { icon: string; label: string }> = {
-  high: { icon: '🔴', label: 'زیاد' },
-  medium: { icon: '🟡', label: 'متوسط' },
-  low: { icon: '🟢', label: 'کم' },
+  high: { icon: '🔴', label: 'High' },
+  medium: { icon: '🟡', label: 'Medium' },
+  low: { icon: '🟢', label: 'Low' },
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
-  work: 'شرکت',
-  personal: 'شخصی',
-  startup: 'استارتاپ',
-  general: 'عمومی',
+  work: 'Work',
+  personal: 'Personal',
+  startup: 'Startup',
+  general: 'General',
 };
 
 const MEMORY_META: Record<MemoryType, { icon: string; label: string }> = {
-  note: { icon: '🧠', label: 'یادداشت' },
-  memory: { icon: '🧠', label: 'حافظه' },
-  fact: { icon: '🧠', label: 'حافظه' },
-  quote: { icon: '🧠', label: 'نقل‌قول' },
-  reference: { icon: '🧠', label: 'مرجع' },
-  idea: { icon: '💡', label: 'ایده' },
-  goal: { icon: '🎯', label: 'هدف' },
+  note: { icon: '🧠', label: 'Note' },
+  memory: { icon: '🧠', label: 'Memory' },
+  fact: { icon: '🧠', label: 'Memory' },
+  quote: { icon: '🧠', label: 'Quote' },
+  reference: { icon: '🧠', label: 'Reference' },
+  idea: { icon: '💡', label: 'Idea' },
+  goal: { icon: '🎯', label: 'Goal' },
 };
 
 const formatCategory = (category: string | null): string | null => {
@@ -81,13 +80,13 @@ const relativeDayLabel = (iso: string, now: Date, timeZone: string): string | nu
 
   switch (dayDifference) {
     case 0:
-      return 'امروز';
+      return 'Today';
     case 1:
-      return 'فردا';
+      return 'Tomorrow';
     case 2:
-      return 'پس‌فردا';
+      return 'In two days';
     case -1:
-      return 'دیروز';
+      return 'Yesterday';
     default:
       return formatGregorian(zonedTarget, 'd MMM yyyy');
   }
@@ -103,10 +102,10 @@ export const formatTimeRange = (
   timeZone: string = TEHRAN_TIME_ZONE,
 ): string => {
   if (getZonedDateKey(start, timeZone) === getZonedDateKey(end, timeZone)) {
-    return `${formatJalaliDate(start, timeZone)} · ${formatJalaliTime(start, timeZone)}–${formatJalaliTime(end, timeZone)}`;
+    return `${formatDisplayDate(start, timeZone)} · ${formatDisplayTime(start, timeZone)}–${formatDisplayTime(end, timeZone)}`;
   }
 
-  return `${formatJalaliDisplay(start.toISOString(), timeZone)} تا ${formatJalaliDisplay(end.toISOString(), timeZone)}`;
+  return `${formatDisplayDateTime(start.toISOString(), timeZone)} to ${formatDisplayDateTime(end.toISOString(), timeZone)}`;
 };
 
 export const formatConflictWarning = (
@@ -119,7 +118,7 @@ export const formatConflictWarning = (
     return `${icon} <b>${escapeHtml(conflict.title)}</b>\n<i>${formatTimeRange(conflict.startAt, conflict.endAt, timeZone)}</i>`;
   });
 
-  return ['⚠️ <b>تداخل زمانی</b>', 'این بازه با موارد زیر هم‌پوشانی دارد:', ...blocks].join('\n');
+  return ['⚠️ <b>Schedule conflict</b>', 'This time overlaps with the following entries.', ...blocks].join('\n');
 };
 
 const formatTask = (task: Task, now: Date, timeZone: string): string => {
@@ -134,8 +133,8 @@ const formatTask = (task: Task, now: Date, timeZone: string): string => {
     const iso = task.dueAt.toISOString();
     const relative = relativeDayLabel(iso, now, timeZone);
     const deadline = relative
-      ? `⏰ ${formatJalaliDisplay(iso, timeZone)} (${relative})`
-      : `⏰ ${formatJalaliDisplay(iso, timeZone)}`;
+      ? `⏰ ${formatDisplayDateTime(iso, timeZone)} (${relative})`
+      : `⏰ ${formatDisplayDateTime(iso, timeZone)}`;
     details.push(deadline);
   }
 
@@ -150,13 +149,13 @@ const formatTask = (task: Task, now: Date, timeZone: string): string => {
 
 const formatEvent = (event: Event, now: Date, timeZone: string): string => {
   const startIso = event.startAt.toISOString();
-  const details = [`🕒 ${formatJalaliDisplay(startIso, timeZone)}`];
+  const details = [`🕒 ${formatDisplayDateTime(startIso, timeZone)}`];
 
   if (event.endAt) {
     const endLabel = sameTehranDay(event.startAt, event.endAt, timeZone)
-      ? toPersianDigits(formatGregorian(toZonedTime(event.endAt, timeZone), 'HH:mm'))
-      : formatJalaliDisplay(event.endAt.toISOString(), timeZone);
-    details[0] = `${details[0]} (تا ${endLabel})`;
+      ? formatDisplayTime(event.endAt, timeZone)
+      : formatDisplayDateTime(event.endAt.toISOString(), timeZone);
+    details[0] = `${details[0]} (until ${endLabel})`;
   }
 
   const relative = relativeDayLabel(startIso, now, timeZone);
@@ -190,16 +189,16 @@ const formatMemory = (memory: Memory): string => {
 };
 
 const formatRule = (rule: Rule): string =>
-  `⚙️ <b>قانون جدید</b>\n<blockquote>${escapeHtml(rule.naturalRule)}</blockquote>`;
+  `⚙️ <b>New rule</b>\n<blockquote>${escapeHtml(rule.naturalRule)}</blockquote>`;
 
 const formatReminder = (reminder: Reminder, now: Date, timeZone: string): string => {
   const iso = reminder.remindAt.toISOString();
   const relative = relativeDayLabel(iso, now, timeZone);
   const when = relative
-    ? `${formatJalaliDisplay(iso, timeZone)} (${relative})`
-    : formatJalaliDisplay(iso, timeZone);
+    ? `${formatDisplayDateTime(iso, timeZone)} (${relative})`
+    : formatDisplayDateTime(iso, timeZone);
 
-  return `⏰ <b>یادآور</b> · <i>${when}</i>\n<blockquote>${escapeHtml(reminder.message)}</blockquote>`;
+  return `⏰ <b>Reminder</b> · <i>${when}</i>\n<blockquote>${escapeHtml(reminder.message)}</blockquote>`;
 };
 
 export const formatCaptureConfirmation = (
@@ -217,10 +216,10 @@ export const formatCaptureConfirmation = (
 
   const heading =
     bundle.capture.sourceType === 'voice'
-      ? '✅ <b>پیام صوتی ثبت شد</b>'
-      : '✅ <b>ثبت شد</b>';
+      ? '✅ <b>Voice note saved</b>'
+      : '✅ <b>Saved</b>';
 
-  const summary = itemCount > 0 ? `${heading} · ${toPersianDigits(String(itemCount))} مورد` : heading;
+  const summary = itemCount > 0 ? `${heading} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : heading;
 
   const blocks = [
     ...bundle.tasks.map((task) => formatTask(task, now, timeZone)),
@@ -231,7 +230,7 @@ export const formatCaptureConfirmation = (
   ];
 
   if (blocks.length === 0) {
-    blocks.push('<i>مورد قابل استخراجی پیدا نشد؛ متن خام ذخیره شد.</i>');
+    blocks.push('<i>No structured entries found. Your original text was saved.</i>');
   }
 
   return [summary, ...blocks].join('\n\n');
@@ -239,8 +238,8 @@ export const formatCaptureConfirmation = (
 
 export const formatCaptureFailure = (waitingForVoice = false): string =>
   waitingForVoice
-    ? '⚠️ <b>پیام صوتی رو نتونستم پردازش کنم.</b>\nشناسهٔ فایل ذخیره شد. برای تلاش دوباره /retry رو بزن.'
-    : '⚠️ <b>پردازش انجام نشد</b>\nمتن خام ذخیره شد. برای تلاش دوباره /retry رو بزن.';
+    ? '⚠️ <b>Voice note processing failed.</b>\nThe file reference was saved. Use /retry to try again.'
+    : '⚠️ <b>Processing failed</b>\nYour original text was saved. Use /retry to try again.';
 
 export const buildCaptureKeyboard = (
   captureId: number,
@@ -249,13 +248,13 @@ export const buildCaptureKeyboard = (
   const keyboard = new InlineKeyboard();
 
   if (options.canComplete) {
-    keyboard.text('✅ انجام شد', `capture:done:${captureId}`).row();
+    keyboard.text('✅ Mark done', `capture:done:${captureId}`).row();
   }
 
-  return keyboard.text('🗑 حذف و لغو', `capture:undo:${captureId}`);
+  return keyboard.text('🗑 Undo capture', `capture:undo:${captureId}`);
 };
 
 export const buildUndoOnlyKeyboard = (captureId: number): InlineKeyboard =>
-  new InlineKeyboard().text('🗑 حذف و لغو', `capture:undo:${captureId}`);
+  new InlineKeyboard().text('🗑 Undo capture', `capture:undo:${captureId}`);
 
 export const buildEmptyKeyboard = (): InlineKeyboard => new InlineKeyboard();

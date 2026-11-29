@@ -7,7 +7,7 @@ import { buildEmptyKeyboard } from '../src/bot/formatters.js';
 import { createDatabase, runMigrations, type DatabaseConnection } from '../src/db/index.js';
 import { tasks } from '../src/db/schema.js';
 import { saveCaptureBundle } from '../src/services/capture.js';
-import { formatJalaliDisplay } from '../src/services/time.js';
+import { formatDisplayDateTime } from '../src/services/time.js';
 
 const USER_ID = 123_456_789;
 const OTHER_USER_ID = 987_654_321;
@@ -130,8 +130,8 @@ const taskButtonRows = (
   list: readonly { id: number; position: string }[],
 ): { text: string; callback_data: string }[][] =>
   list.map(({ id, position }) => [
-    { text: `✅ انجام شد ${position}`, callback_data: `task:done:${id}` },
-    { text: `🗑 حذف ${position}`, callback_data: `task:delete:${id}` },
+    { text: `✅ Done ${position}`, callback_data: `task:done:${id}` },
+    { text: `🗑 Delete ${position}`, callback_data: `task:delete:${id}` },
   ]);
 
 describe('Task management handlers', () => {
@@ -168,17 +168,17 @@ describe('Task management handlers', () => {
     const text = String(send?.payload.text);
 
     expect(send?.payload.parse_mode).toBe('HTML');
-    expect(text).toContain('📋 <b>تسک‌های فعال</b> · ۲ مورد');
+    expect(text).toContain('📋 <b>Active tasks</b> · 2');
     expect(text).toContain('ارسال گزارش &lt;فوری&gt;');
-    expect(text).toContain(formatJalaliDisplay(DUE_AT.toISOString()));
+    expect(text).toContain(formatDisplayDateTime(DUE_AT.toISOString()));
     expect(text).toContain('خرید نان');
     expect(text).not.toContain('تسک تمام‌شده');
     expect(text).not.toContain('تسک لغوشده');
 
     expect(keyboardOf(send).inline_keyboard).toEqual(
       taskButtonRows([
-        { id: dated.id, position: '۱' },
-        { id: undated.id, position: '۲' },
+        { id: dated.id, position: '1' },
+        { id: undated.id, position: '2' },
       ]),
     );
   });
@@ -204,7 +204,7 @@ describe('Task management handlers', () => {
     calls.length = 0;
     await bot.handleUpdate(commandUpdate('/tasks nonsense', { messageId: 11 }));
 
-    expect(String(findCall(calls, 'sendMessage')?.payload.text)).toContain('این فیلتر رو نمی‌شناسم');
+    expect(String(findCall(calls, 'sendMessage')?.payload.text)).toContain('Unknown task filter');
   });
 
   it('shows a friendly empty state when there are no active tasks', async () => {
@@ -218,7 +218,7 @@ describe('Task management handlers', () => {
     await bot.handleUpdate(commandUpdate('/tasks'));
 
     const send = findCall(calls, 'sendMessage');
-    expect(String(send?.payload.text)).toContain('تسک فعالی نداری');
+    expect(String(send?.payload.text)).toContain('No active tasks');
     expect(keyboardOf(send).inline_keyboard).toEqual(buildEmptyKeyboard().inline_keyboard);
   });
 
@@ -240,14 +240,14 @@ describe('Task management handlers', () => {
       .get();
     expect(stored?.status).toBe('done');
 
-    expect(findCall(calls, 'answerCallbackQuery')?.payload.text).toBe('✅ تسک انجام شد.');
+    expect(findCall(calls, 'answerCallbackQuery')?.payload.text).toBe('✅ Task completed.');
 
     const edit = findCall(calls, 'editMessageText');
     expect(edit?.payload.parse_mode).toBe('HTML');
     expect(String(edit?.payload.text)).not.toContain('تسک اول');
     expect(String(edit?.payload.text)).toContain('تسک دوم');
     expect(keyboardOf(edit).inline_keyboard).toEqual(
-      taskButtonRows([{ id: second!.id, position: '۱' }]),
+      taskButtonRows([{ id: second!.id, position: '1' }]),
     );
   });
 
@@ -265,10 +265,10 @@ describe('Task management handlers', () => {
     expect(
       connection.db.select().from(tasks).where(eq(tasks.id, task.id)).get(),
     ).toBeUndefined();
-    expect(findCall(calls, 'answerCallbackQuery')?.payload.text).toBe('🗑 تسک حذف شد.');
+    expect(findCall(calls, 'answerCallbackQuery')?.payload.text).toBe('🗑 Task deleted.');
 
     const edit = findCall(calls, 'editMessageText');
-    expect(String(edit?.payload.text)).toContain('تسک فعالی نداری');
+    expect(String(edit?.payload.text)).toContain('No active tasks');
     expect(keyboardOf(edit).inline_keyboard).toEqual(buildEmptyKeyboard().inline_keyboard);
   });
 
@@ -291,7 +291,7 @@ describe('Task management handlers', () => {
     expect(
       connection.db.select().from(tasks).where(eq(tasks.id, task.id)).get()?.status,
     ).toBe('pending');
-    expect(String(findCall(calls, 'answerCallbackQuery')?.payload.text)).toContain('پیدا نشد');
+    expect(String(findCall(calls, 'answerCallbackQuery')?.payload.text)).toContain('could not be found');
   });
 
   it('answers not-found for stale or unknown task callbacks without crashing', async () => {
@@ -299,7 +299,7 @@ describe('Task management handlers', () => {
 
     await bot.handleUpdate(callbackUpdate('task:done:999999', { messageId: 63 }));
 
-    expect(String(findCall(calls, 'answerCallbackQuery')?.payload.text)).toContain('پیدا نشد');
+    expect(String(findCall(calls, 'answerCallbackQuery')?.payload.text)).toContain('could not be found');
     expect(findCall(calls, 'editMessageText')).toBeDefined();
   });
 
@@ -326,19 +326,19 @@ describe('Task management handlers', () => {
     const send = findCall(calls, 'sendMessage');
     const text = String(send?.payload.text);
 
-    expect(text).toContain('📋 <b>تسک‌های فعال</b> · ۱ مورد');
+    expect(text).toContain('📋 <b>Active tasks</b> · 1');
     expect(text).toContain('پیگیری نتیجهٔ جلسه');
-    expect(text).toContain('📅 <b>رویدادهای امروز</b>');
-    expect(text).toContain('🕒 <b>جلسه هارمونی</b> · ۱۵:۰۰–۱۶:۰۰ · 📍 اتاق &lt;جلسات&gt;');
+    expect(text).toContain('📅 <b>Today’s events</b>');
+    expect(text).toContain('🕒 <b>جلسه هارمونی</b> · 15:00–16:00 · 📍 اتاق &lt;جلسات&gt;');
     expect(keyboardOf(send).inline_keyboard).toEqual(
-      taskButtonRows([{ id: task.id, position: '۱' }]),
+      taskButtonRows([{ id: task.id, position: '1' }]),
     );
 
     calls.length = 0;
     await bot.handleUpdate(callbackUpdate(`task:done:${task.id}`, { messageId: 64 }));
 
     const edit = findCall(calls, 'editMessageText');
-    expect(String(edit?.payload.text)).toContain('تسک فعالی نداری');
+    expect(String(edit?.payload.text)).toContain('No active tasks');
     expect(String(edit?.payload.text)).toContain('جلسه هارمونی');
     expect(keyboardOf(edit).inline_keyboard).toEqual(buildEmptyKeyboard().inline_keyboard);
   });

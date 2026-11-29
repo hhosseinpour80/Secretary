@@ -7,7 +7,6 @@ export const GROQ_TRANSCRIPTIONS_URL =
 
 export const OPENAI_TRANSCRIPTION_MODEL = 'whisper-1';
 export const GROQ_TRANSCRIPTION_MODEL = 'whisper-large-v3-turbo';
-export const DEFAULT_STT_LANGUAGE = 'fa';
 
 export type SttProviderName = 'openai' | 'groq';
 
@@ -221,12 +220,14 @@ const parseTranscript = (payload: unknown, provider: SttProviderConfig): string 
 export const transcribeAudio: TranscribeAudioFn = async (audio, options = {}) => {
   const provider = resolveSttProvider();
   const upload = await loadAudio(audio, options);
-  const language = options.language?.trim() || DEFAULT_STT_LANGUAGE;
+  const language = options.language?.trim();
   const form = new FormData();
 
   form.append('file', new Blob([upload.data], { type: upload.mimeType }), upload.fileName);
   form.append('model', provider.model);
-  form.append('language', language);
+  if (language) {
+    form.append('language', language);
+  }
   form.append('response_format', 'json');
 
   let response: Response;
@@ -279,7 +280,7 @@ export const transcribeAudio: TranscribeAudioFn = async (audio, options = {}) =>
   const transcript = parseTranscript(payload, provider);
 
   console.info(
-    `[stt] Transcribed ${upload.data.length} bytes (${upload.fileName}, ${upload.mimeType}) with ${provider.name} (${provider.model}, language=${language}): ${transcript.length} characters.`,
+    `[stt] Transcribed ${upload.data.length} bytes (${upload.fileName}, ${upload.mimeType}) with ${provider.name} (${provider.model}, language=${language || 'auto'}): ${transcript.length} characters.`,
   );
 
   return transcript;

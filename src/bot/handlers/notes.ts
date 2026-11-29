@@ -8,7 +8,6 @@ import {
   type Memory,
   type MemoryType,
 } from '../../db/schema.js';
-import { toPersianDigits } from '../../services/time.js';
 import { escapeHtml } from '../formatters.js';
 
 export const NOTES_LIST_LIMIT = 8;
@@ -20,19 +19,19 @@ const MAX_TAGS = 5;
 export type NoteView = 'all' | MemoryType;
 
 const NOTE_TYPE_META: Record<MemoryType, { icon: string; label: string }> = {
-  note: { icon: '🗒', label: 'یادداشت' },
-  memory: { icon: '🧠', label: 'حافظه' },
-  fact: { icon: '🧠', label: 'حقیقت' },
-  quote: { icon: '💬', label: 'نقل‌قول' },
-  reference: { icon: '📚', label: 'مرجع' },
-  idea: { icon: '💡', label: 'ایده' },
-  goal: { icon: '🎯', label: 'هدف' },
+  note: { icon: '🗒', label: 'Note' },
+  memory: { icon: '🧠', label: 'Memory' },
+  fact: { icon: '🧠', label: 'Fact' },
+  quote: { icon: '💬', label: 'Quote' },
+  reference: { icon: '📚', label: 'Reference' },
+  idea: { icon: '💡', label: 'Idea' },
+  goal: { icon: '🎯', label: 'Goal' },
 };
 
 const NOTES_USAGE = [
-  '🗒 <b>این نوع یادداشت رو نمی‌شناسم.</b>',
-  'یکی از این‌ها رو امتحان کن:',
-  '<code>/notes</code> همه · <code>/notes idea</code> ایده‌ها · <code>/notes note</code> یادداشت‌ها',
+  '🗒 <b>Unknown note filter.</b>',
+  'Try one of these commands.',
+  '<code>/notes</code> All · <code>/notes idea</code> Ideas · <code>/notes note</code> Notes',
 ].join('\n');
 
 export interface NotesHandlerDependencies {
@@ -110,12 +109,12 @@ export const buildNotesView = (notes: readonly Memory[], view: NoteView = 'all')
     const text =
       view === 'all'
         ? [
-            '🗒 <b>یادداشتی ثبت نشده.</b>',
-            'هر نکته، ایده یا چیزی که می‌خوای نگه داری رو بفرست تا اینجا ذخیره کنم.',
+            '🗒 <b>No notes saved.</b>',
+            'Send a thought, idea, or reference to save it here.',
           ].join('\n\n')
         : [
-            `🗒 <b>یادداشتی از نوع «${NOTE_TYPE_META[view].label}» پیدا نشد.</b>`,
-            'با <code>/notes</code> همهٔ یادداشت‌ها رو ببین.',
+            `🗒 <b>No notes of type ${NOTE_TYPE_META[view].label}.</b>`,
+            'Use <code>/notes</code> to see all notes.',
           ].join('\n\n');
 
     return { text };
@@ -123,7 +122,7 @@ export const buildNotesView = (notes: readonly Memory[], view: NoteView = 'all')
 
   const filter =
     view === 'all' ? '' : ` · ${NOTE_TYPE_META[view].icon} ${NOTE_TYPE_META[view].label}`;
-  const heading = `🗒 <b>یادداشت‌ها</b>${filter} · ${toPersianDigits(String(notes.length))} مورد`;
+  const heading = `🗒 <b>Notes</b>${filter} · ${notes.length}`;
 
   return { text: [heading, ...notes.map(formatNoteBlock)].join('\n\n') };
 };

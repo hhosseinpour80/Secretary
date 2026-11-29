@@ -23,24 +23,24 @@ export interface CreateBotOptions {
 }
 
 export const WELCOME_MESSAGE = [
-  '👋 <b>سلام! من سکرتری‌ام.</b>',
-  'هر چیزی که تو ذهنته رو بنویس یا ویس بفرست؛ خودم تسک، رویداد، حافظه، قانون و یادآور رو ازش درمی‌آرم و ذخیره می‌کنم.',
-  '💬 هر سؤالی دربارهٔ چیزهایی که ذخیره کردم داری، مستقیم بپرس.',
+  '👋 <b>Hi! I’m Secretary.</b>',
+  'Send a text or voice note. I’ll save any tasks, events, notes, rules, and reminders I find.',
+  '💬 Ask me anything about your saved records.',
   '',
-  '🗑 هر ثبت رو می‌تونی با دکمهٔ «حذف و لغو» برگردونی.',
+  '🗑 Tap Undo capture to remove the entries saved from a message.',
 ].join('\n');
 
 export const HELP_MESSAGE = [
-  '<b>راهنمای سکرتری</b>',
-  '📌 تسک، 📅 رویداد، 🧠 حافظه، 💡 ایده، ⚙️ قانون و ⏰ یادآور رو از متن یا ویس فارسی/انگلیسی جدا می‌کنم.',
-  '⏰ زمان‌ها رو به تقویم شمسی و به وقت تهران نشون می‌دم.',
+  '<b>Secretary help</b>',
+  'Send text or a voice note to capture tasks, events, notes, ideas, rules, and reminders.',
+  '⏰ Dates and times use your configured time zone.',
   '',
-  '💬 سؤال: مستقیم بپرس یا <code>/ask سؤالت</code>',
-  '🔁 ادامهٔ آخرین ثبت نیمه‌تمام: /retry',
-  '📋 تسک‌ها: /tasks · 📅 رویدادها: /events · 🗒 یادداشت‌ها: /notes',
-  '📅 برنامهٔ امروز: /today · ☀️ خلاصهٔ صبح: /briefing',
+  '💬 Ask a question directly or use <code>/ask your question</code>',
+  '🔁 Retry your latest unfinished capture with /retry',
+  '📋 Tasks /tasks · 📅 Events /events · 🗒 Notes /notes',
+  '📅 Today /today · ☀️ Briefing /briefing',
   '',
-  'کافیه پیامت رو بفرستی؛ سؤالی نمی‌پرسم.',
+  'Send a message whenever you have something to capture.',
 ].join('\n');
 
 export const createBot = (

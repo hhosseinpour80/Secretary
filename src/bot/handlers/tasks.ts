@@ -12,12 +12,11 @@ import {
   type TaskStatus,
 } from '../../db/schema.js';
 import {
-  formatJalaliDisplay,
-  formatJalaliTime,
+  formatDisplayDateTime,
+  formatDisplayTime,
   getZonedDateKey,
   getZonedDayRange,
   TEHRAN_TIME_ZONE,
-  toPersianDigits,
 } from '../../services/time.js';
 import { escapeHtml, formatTimeRange } from '../formatters.js';
 
@@ -40,19 +39,19 @@ const TASK_VIEW_STATUSES: Record<TaskView, readonly TaskStatus[]> = {
 };
 
 const TASK_VIEW_TITLES: Record<TaskView, string> = {
-  active: 'تسک‌های فعال',
-  all: 'همهٔ تسک‌ها',
-  pending: 'تسک‌های در انتظار',
-  in_progress: 'تسک‌های در حال انجام',
-  done: 'تسک‌های انجام‌شده',
-  cancelled: 'تسک‌های لغوشده',
+  active: 'Active tasks',
+  all: 'All tasks',
+  pending: 'Pending tasks',
+  in_progress: 'In-progress tasks',
+  done: 'Completed tasks',
+  cancelled: 'Cancelled tasks',
 };
 
 const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
-  pending: 'در انتظار',
-  in_progress: 'در حال انجام',
-  done: 'انجام‌شده',
-  cancelled: 'لغوشده',
+  pending: 'Pending',
+  in_progress: 'In progress',
+  done: 'Completed',
+  cancelled: 'Cancelled',
 };
 
 const PRIORITY_ICONS: Record<TaskPriority, string> = {
@@ -64,19 +63,19 @@ const PRIORITY_ICONS: Record<TaskPriority, string> = {
 const MAX_TITLE_LENGTH = 80;
 
 const EMPTY_ACTIVE_MESSAGE = [
-  '📋 <b>تسک فعالی نداری.</b>',
-  'هر چیزی که ذهنت رو مشغول کرده بفرست تا برات ثبت کنم.',
+  '📋 <b>No active tasks.</b>',
+  'Send a message to add a task.',
 ].join('\n\n');
 
 const TASKS_USAGE = [
-  '📋 <b>این فیلتر رو نمی‌شناسم.</b>',
-  'یکی از این‌ها رو امتحان کن:',
-  '<code>/tasks</code> فعال · <code>/tasks all</code> همه · <code>/tasks done</code> انجام‌شده',
+  '📋 <b>Unknown task filter.</b>',
+  'Try one of these commands.',
+  '<code>/tasks</code> Active · <code>/tasks all</code> All · <code>/tasks done</code> Completed',
 ].join('\n');
 
-export const TASK_ACTION_NOT_FOUND = 'این تسک پیدا نشد یا قبلاً تغییر کرده است.';
+export const TASK_ACTION_NOT_FOUND = 'This task was already changed or could not be found.';
 
-const TASK_ACTION_FAILURE = '⚠️ نشد این کار رو انجام بدم؛ یک بار دیگه امتحان کن.';
+const TASK_ACTION_FAILURE = '⚠️ That task action failed. Try again.';
 
 const TASK_CALLBACK_PATTERN = /^task:(done|delete):(\d+)$/;
 
@@ -215,23 +214,23 @@ const formatTaskBlock = (task: Task, index: number, timeZone: string): string =>
     task.startAt && task.endAt
       ? `🕒 ${formatTimeRange(task.startAt, task.endAt, timeZone)}`
       : task.dueAt
-        ? `⏰ ${formatJalaliDisplay(task.dueAt.toISOString(), timeZone)}`
-        : '⏰ بدون زمان';
+        ? `⏰ ${formatDisplayDateTime(task.dueAt.toISOString(), timeZone)}`
+        : '⏰ No scheduled time';
   const status = isActiveTask(task) ? '' : ` · ${TASK_STATUS_LABELS[task.status]}`;
   const category = task.category ? ` · #${escapeHtml(task.category)}` : '';
 
   return [
-    `${toPersianDigits(String(index))}. ${PRIORITY_ICONS[task.priority]} <b>${escapeHtml(truncateTitle(task.title))}</b>`,
+    `${String(index)}. ${PRIORITY_ICONS[task.priority]} <b>${escapeHtml(truncateTitle(task.title))}</b>`,
     `<i>${dueLabel}${status}${category}</i>`,
   ].join('\n');
 };
 
 const formatEventBlock = (event: Event, timeZone: string): string => {
-  const startLabel = formatJalaliTime(event.startAt, timeZone);
+  const startLabel = formatDisplayTime(event.startAt, timeZone);
   const endLabel =
     event.endAt !== null &&
     getZonedDateKey(event.endAt, timeZone) === getZonedDateKey(event.startAt, timeZone)
-      ? formatJalaliTime(event.endAt, timeZone)
+      ? formatDisplayTime(event.endAt, timeZone)
       : null;
   const time = endLabel ? `${startLabel}–${endLabel}` : startLabel;
   const location = event.location ? ` · 📍 ${escapeHtml(event.location)}` : '';
@@ -251,10 +250,10 @@ export const buildTaskListView = (
     .filter(({ task }) => isActiveTask(task));
 
   activeEntries.forEach(({ task, position }, index) => {
-    const label = toPersianDigits(String(position + 1));
+    const label = String(position + 1);
     keyboard
-      .text(`✅ انجام شد ${label}`, `task:done:${task.id}`)
-      .text(`🗑 حذف ${label}`, `task:delete:${task.id}`);
+      .text(`✅ Done ${label}`, `task:done:${task.id}`)
+      .text(`🗑 Delete ${label}`, `task:delete:${task.id}`);
 
     if (index < activeEntries.length - 1) {
       keyboard.row();
@@ -267,12 +266,12 @@ export const buildTaskListView = (
     sections.push(
       view === 'active'
         ? EMPTY_ACTIVE_MESSAGE
-        : [`📋 <b>${TASK_VIEW_TITLES[view]}</b>`, '<i>موردی در این دسته پیدا نشد.</i>'].join(
+        : [`📋 <b>${TASK_VIEW_TITLES[view]}</b>`, '<i>No tasks match this filter.</i>'].join(
             '\n\n',
           ),
     );
   } else {
-    const heading = `📋 <b>${TASK_VIEW_TITLES[view]}</b> · ${toPersianDigits(String(list.length))} مورد`;
+    const heading = `📋 <b>${TASK_VIEW_TITLES[view]}</b> · ${list.length}`;
     const blocks = list.map((task, position) => formatTaskBlock(task, position + 1, timeZone));
     sections.push([heading, ...blocks].join('\n\n'));
   }
@@ -281,7 +280,7 @@ export const buildTaskListView = (
 
   if (todayEvents.length > 0) {
     sections.push(
-      ['📅 <b>رویدادهای امروز</b>', ...todayEvents.map((event) => formatEventBlock(event, timeZone))].join(
+      ['📅 <b>Today’s events</b>', ...todayEvents.map((event) => formatEventBlock(event, timeZone))].join(
         '\n',
       ),
     );
@@ -390,8 +389,8 @@ export const registerTaskHandlers = (
           updated === null
             ? TASK_ACTION_NOT_FOUND
             : action === 'done'
-              ? '✅ تسک انجام شد.'
-              : '🗑 تسک حذف شد.',
+              ? '✅ Task completed.'
+              : '🗑 Task deleted.',
       });
 
       await refreshTaskMessage(ctx, db, telegramId, timeZone, now());

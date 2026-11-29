@@ -677,10 +677,6 @@ const buildContextMessage = (records: readonly RecallRecord[], question: string)
 const buildNotFoundAnswer = (question: string): string => {
   const preview = truncate(question, 100);
 
-  if (/[\u0600-\u06FF]/.test(question)) {
-    return `🔍 در چیزهایی که ذخیره کرده‌ام چیزی دربارهٔ «${preview}» پیدا نکردم.`;
-  }
-
   return `🔍 I couldn't find anything about "${preview}" in your saved records.`;
 };
 
@@ -742,9 +738,7 @@ export const answerRecallQuestion = async (
   const citedRecords = retrieval.records.filter((record) => references.has(record.ref));
   if (references.size === 0 || references.size > 5 || citedRecords.length !== references.size) {
     return {
-      answer: /[\u0600-\u06FF]/.test(question)
-        ? 'نتونستم پاسخی با ارجاع معتبر به اطلاعات ذخیره‌شده پیدا کنم.'
-        : 'I could not verify an answer against your saved records.',
+      answer: 'I could not verify an answer against your saved records.',
       grounded: false,
       records: retrieval.records,
       sources: [],

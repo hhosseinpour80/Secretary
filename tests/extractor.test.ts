@@ -248,7 +248,7 @@ describe('extractContent', () => {
     expect(prompt).toContain('Current temporal context (Asia/Tehran)');
     expect(prompt).toContain('Gregorian: Friday, 2026-10-30 15:00');
     expect(prompt).toContain('Jalali: جمعه, 1405/08/08');
-    expect(prompt).toContain('"آخر وقت امروز" means 23:59:59 in that local timezone today');
+    expect(prompt).toContain('"by end of today" means 23:59:59 in that local timezone today');
     expect(prompt).toContain('trailing Z');
   });
 

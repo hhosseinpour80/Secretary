@@ -11,8 +11,8 @@ import {
   type Task,
 } from '../db/schema.js';
 import {
-  formatJalaliDate,
-  formatJalaliTime,
+  formatDisplayDate,
+  formatDisplayTime,
   getZonedDateKey,
   getZonedDayRange,
   getZonedTimeOnDay,
@@ -85,7 +85,7 @@ const OVERVIEW_EVENT_LIMIT = 10;
 const OVERVIEW_REMINDER_LIMIT = 10;
 const DEFAULT_INTERVAL_MS = 60_000;
 const DEFAULT_BRIEFING_HOUR = 5;
-const BRIEFING_MESSAGE = 'خلاصهٔ صبح';
+const BRIEFING_MESSAGE = 'Morning briefing';
 const DUE_BATCH_LIMIT = 100;
 export const DELIVERY_LEASE_MS = 2 * 60_000;
 const MAX_DELIVERY_ATTEMPTS = 4;
@@ -192,7 +192,7 @@ export const getDailyOverview = (
   return {
     telegramId,
     timeZone,
-    dateLabel: formatJalaliDate(now, timeZone),
+    dateLabel: formatDisplayDate(now, timeZone),
     dayStart: start,
     dayEnd: end,
     tasks: todaysTasks,
@@ -204,28 +204,28 @@ export const getDailyOverview = (
 
 const buildOverviewHeading = (dateLabel: string, variant: DailyOverviewVariant): string =>
   variant === 'briefing'
-    ? `☀️ <b>صبح بخیر!</b>\n<i>برنامهٔ امروز · ${escapeHtml(dateLabel)}</i>`
-    : `📅 <b>برنامهٔ امروز</b>\n<i>${escapeHtml(dateLabel)}</i>`;
+    ? `☀️ <b>Good morning!</b>\n<i>Today’s agenda · ${escapeHtml(dateLabel)}</i>`
+    : `📅 <b>Today’s agenda</b>\n<i>${escapeHtml(dateLabel)}</i>`;
 
 const formatOverviewTask = (task: Task, timeZone: string): string =>
   `${PRIORITY_ICONS[task.priority]} ${escapeHtml(task.title)}${
-    task.dueAt ? ` · ⏰ ${formatJalaliTime(task.dueAt, timeZone)}` : ''
+    task.dueAt ? ` · ⏰ ${formatDisplayTime(task.dueAt, timeZone)}` : ''
   }`;
 
 const formatOverdueTask = (task: Task, timeZone: string): string =>
   `${PRIORITY_ICONS[task.priority]} ${escapeHtml(task.title)}${
     task.dueAt
-      ? ` · ⏰ ${formatJalaliDate(task.dueAt, timeZone)} — ${formatJalaliTime(task.dueAt, timeZone)}`
+      ? ` · ⏰ ${formatDisplayDate(task.dueAt, timeZone)} — ${formatDisplayTime(task.dueAt, timeZone)}`
       : ''
-  } <i>(عقب‌افتاده)</i>`;
+  } <i>(overdue)</i>`;
 
 const formatOverviewEvent = (event: Event, timeZone: string): string => {
-  const startLabel = formatJalaliTime(event.startAt, timeZone);
+  const startLabel = formatDisplayTime(event.startAt, timeZone);
   const endAt = event.endAt;
   const endLabel =
     endAt !== null &&
     getZonedDateKey(endAt, timeZone) === getZonedDateKey(event.startAt, timeZone)
-      ? formatJalaliTime(endAt, timeZone)
+      ? formatDisplayTime(endAt, timeZone)
       : null;
   const time = endLabel ? `${startLabel}–${endLabel}` : startLabel;
   const location = event.location ? ` · 📍 ${escapeHtml(event.location)}` : '';
@@ -234,7 +234,7 @@ const formatOverviewEvent = (event: Event, timeZone: string): string => {
 };
 
 const formatOverviewReminder = (reminder: Reminder, timeZone: string): string =>
-  `⏰ ${formatJalaliTime(reminder.remindAt, timeZone)} — ${escapeHtml(reminder.message)}`;
+  `⏰ ${formatDisplayTime(reminder.remindAt, timeZone)} — ${escapeHtml(reminder.message)}`;
 
 export const formatDailyOverview = (
   overview: DailyOverview,
@@ -246,7 +246,7 @@ export const formatDailyOverview = (
 
   if (overview.overdueTasks.length > 0) {
     sections.push(
-      ['🔴 <b>عقب‌افتاده</b>', ...overview.overdueTasks.map((task) => formatOverdueTask(task, timeZone))].join(
+      ['🔴 <b>Overdue</b>', ...overview.overdueTasks.map((task) => formatOverdueTask(task, timeZone))].join(
         '\n',
       ),
     );
@@ -254,7 +254,7 @@ export const formatDailyOverview = (
 
   if (overview.tasks.length > 0) {
     sections.push(
-      ['📌 <b>تسک‌های امروز</b>', ...overview.tasks.map((task) => formatOverviewTask(task, timeZone))].join(
+      ['📌 <b>Today’s tasks</b>', ...overview.tasks.map((task) => formatOverviewTask(task, timeZone))].join(
         '\n',
       ),
     );
@@ -262,7 +262,7 @@ export const formatDailyOverview = (
 
   if (overview.events.length > 0) {
     sections.push(
-      ['📅 <b>رویدادهای امروز</b>', ...overview.events.map((event) => formatOverviewEvent(event, timeZone))].join(
+      ['📅 <b>Today’s events</b>', ...overview.events.map((event) => formatOverviewEvent(event, timeZone))].join(
         '\n',
       ),
     );
@@ -271,7 +271,7 @@ export const formatDailyOverview = (
   if (overview.reminders.length > 0) {
     sections.push(
       [
-        '⏰ <b>یادآورهای امروز</b>',
+        '⏰ <b>Today’s reminders</b>',
         ...overview.reminders.map((reminder) => formatOverviewReminder(reminder, timeZone)),
       ].join('\n'),
     );
@@ -280,8 +280,8 @@ export const formatDailyOverview = (
   if (sections.length === 1) {
     sections.push(
       variant === 'briefing'
-        ? '<i>برای امروز چیزی ثبت نشده؛ یک روز سبک داری. اگر چیزی ذهنت رو مشغول کرده، همین حالا بفرستش.</i>'
-        : '<i>برای امروز تسک، رویداد یا یادآوری‌ای ثبت نشده.</i>',
+        ? '<i>Nothing is scheduled for today. Send a message if you have something to add.</i>'
+        : '<i>No tasks, events, or reminders today.</i>',
     );
   }
 
@@ -294,17 +294,17 @@ export const formatEmptyDailyOverview = (
 ): string => {
   const variant = options.variant ?? 'today';
   const timeZone = options.timeZone ?? TEHRAN_TIME_ZONE;
-  const heading = buildOverviewHeading(formatJalaliDate(now, timeZone), variant);
+  const heading = buildOverviewHeading(formatDisplayDate(now, timeZone), variant);
   const body =
     variant === 'briefing'
-      ? 'هنوز چیزی ثبت نکردی. کافیه اولین پیامت رو بفرستی تا از فردا خلاصهٔ صبح داشته باشی.'
-      : 'هنوز چیزی ثبت نکردی. هر چیزی تو ذهنته رو بفرست تا برات سازمان‌دهی کنم.';
+      ? 'Send your first message to start receiving a morning briefing tomorrow.'
+      : 'Nothing saved yet. Send a message to start capturing.';
 
   return `${heading}\n\n<i>${body}</i>`;
 };
 
 export const formatReminderNotification = (reminder: Reminder): string =>
-  `⏰ <b>یادآور</b>\n<blockquote>${escapeHtml(reminder.message)}</blockquote>`;
+  `⏰ <b>Reminder</b>\n<blockquote>${escapeHtml(reminder.message)}</blockquote>`;
 
 const hasBriefingReminder = (db: Database, userId: number, remindAt: Date): boolean =>
   db
@@ -424,7 +424,7 @@ export const createScheduler = (dependencies: SchedulerDependencies): Scheduler 
       const audio = await synthesizeBriefingAudio(toPlainText(text), { telegramId, overview });
 
       if (audio && audio.length > 0) {
-        await sendBriefingAudio(telegramId, audio, '☀️ خلاصهٔ صبح');
+        await sendBriefingAudio(telegramId, audio, '☀️ Morning briefing');
       }
     } catch (error) {
       console.error(`Briefing audio failed for Telegram user ${telegramId}:`, error);

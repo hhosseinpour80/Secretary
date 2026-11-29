@@ -81,8 +81,8 @@ const buildSystemInstruction = (
 ${temporalPrompt}
 
 Temporal reasoning requirements:
-- Resolve every relative date or time against the local date, time and timezone above. Examples: "فردا", "پنجشنبه هفته بعد", "آخر وقت امروز", "next Monday", "tonight".
-- "آخر وقت امروز" means 23:59:59 in that local timezone today.
+- Resolve every relative date or time against the local date, time and timezone above. Examples: "tomorrow", "next Thursday", "by end of today", "tonight".
+- "by end of today" means 23:59:59 in that local timezone today.
 - Output every timestamp as a UTC ISO 8601 string with a trailing Z, e.g. 2026-10-31T14:30:00.000Z. Never emit Jalali dates, local-time strings without a timezone, or bare dates in JSON fields.
 
 ## Active user rules
@@ -96,10 +96,10 @@ ${JSON.stringify(EXTRACTION_RESPONSE_SCHEMA)}
 ## Extraction guidelines
 1. Extract only what is explicitly stated or clearly implied. Never invent entities, dates, places, or details.
 2. Split compound captures into atomic items. A single capture may contain any number of tasks, events, memories, rules, and reminders.
-3. Tasks are concrete actionable items. When the capture blocks a time range for a task (for example "فردا ساعت ۳ تا ۴ پروژه رو بنویس"), set start_at and end_at to that range. When only a start time is given for a task, set start_at and leave end_at null; the system assumes ${DEFAULT_TIME_BLOCK_MINUTES} minutes. due_at is only for deadlines. Priority defaults to medium and category defaults to general unless the capture or an active rule says otherwise.
+3. Tasks are concrete actionable items. When the capture blocks a time range for a task (for example "work on the project tomorrow from 3 to 4 PM"), set start_at and end_at to that range. When only a start time is given for a task, set start_at and leave end_at null; the system assumes ${DEFAULT_TIME_BLOCK_MINUTES} minutes. due_at is only for deadlines. Priority defaults to medium and category defaults to general unless the capture or an active rule says otherwise.
 4. Events are time-bound occurrences such as meetings, appointments, calls, or trips. start_at is required. end_at is null when no end time is stated; the system assumes ${DEFAULT_TIME_BLOCK_MINUTES} minutes. Prefer events for occurrences and tasks with start_at/end_at for blocked work time. location is null when not stated.
 5. Memories preserve durable information. Use type "goal" for outcomes the user wants to achieve, "idea" for creative or product ideas, "memory" for facts worth recalling, and "note" for everything else. Subject is a short label; content is a faithful summary; tags are short topical labels.
-6. Rules are only for lasting behavioral instructions the user explicitly defines, using phrases such as "از این به بعد", "همیشه", "هیچ‌وقت", "always", or "whenever". Never convert ordinary tasks into rules.
+6. Rules are only for lasting behavioral instructions the user explicitly defines, using phrases such as "from now on", "always", "never", or "whenever". Never convert ordinary tasks into rules.
 7. Reminders are only for explicit requests to be reminded. remind_at is required.
 8. The capture may be Farsi, English, Finglish, or a mix. Preserve the user's original language in titles, subjects, content, messages, and rules.
 9. A voice note must be transcribed internally before extraction. Do not return a transcript field.

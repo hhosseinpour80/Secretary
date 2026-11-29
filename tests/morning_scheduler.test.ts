@@ -21,10 +21,10 @@ const TODAY_TASK_LATER = new Date('2026-10-31T08:30:00.000Z');
 const TOMORROW_TASK_DUE = new Date('2026-11-01T06:00:00.000Z');
 
 const EMPTY_GREETING = [
-  '☀️ صبح بخیر!',
-  'برنامهٔ امروز · شنبه ۹ آبان ۱۴۰۵',
+  '☀️ Good morning!',
+  'Today’s agenda · Saturday, 31 October 2026',
   '',
-  'برای امروز چیزی ثبت نشده؛ یک روز سبک داری. اگر چیزی ذهنت رو مشغول کرده، همین حالا بفرستش.',
+  'Nothing is scheduled for today. Send a message if you have something to add.',
 ].join('\n');
 
 const createConnection = (): DatabaseConnection => {
@@ -58,7 +58,7 @@ describe('Morning briefing scheduler', () => {
   it('does not send before 06:00 Tehran time', async () => {
     saveCaptureBundle(connection.db, {
       telegramId: USER_ID,
-      rawText: 'برنامهٔ امروز',
+      rawText: 'Today’s agenda',
       tasks: [{ title: 'بررسی قرارداد', dueAt: TODAY_TASK_DUE }],
     });
     const sendMessage = createSendMessageMock();
@@ -128,13 +128,13 @@ describe('Morning briefing scheduler', () => {
       failed: 0,
     });
     expect(sendMessage).toHaveBeenCalledTimes(2);
-    expect(sendMessage.mock.calls[1]?.[1]).toContain('۱۰ آبان ۱۴۰۵');
+    expect(sendMessage.mock.calls[1]?.[1]).toContain('1 November 2026');
   });
 
   it('sends both the HTML briefing and a synthesized voice note once per day', async () => {
     saveCaptureBundle(connection.db, {
       telegramId: USER_ID,
-      rawText: 'برنامهٔ امروز',
+      rawText: 'Today’s agenda',
       tasks: [{ title: 'بررسی قرارداد', dueAt: TODAY_TASK_DUE, priority: 'high' }],
     });
     const audio = Buffer.from('OggS synthesized briefing');
@@ -157,13 +157,13 @@ describe('Morning briefing scheduler', () => {
     });
 
     expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(String(sendMessage.mock.calls[0]?.[1])).toContain('📌 <b>تسک‌های امروز</b>');
+    expect(String(sendMessage.mock.calls[0]?.[1])).toContain('📌 <b>Today’s tasks</b>');
 
     expect(synthesizeSpeech).toHaveBeenCalledTimes(1);
     const speech = synthesizeSpeech.mock.calls[0]?.[0] ?? '';
-    expect(speech).toContain('صبح بخیر!');
+    expect(speech).toContain('Good morning!');
     expect(speech).toContain('بررسی قرارداد');
-    expect(speech).toContain('ساعت ۰۹:۳۰');
+    expect(speech).toContain('due at 09:30');
     expect(speech).not.toContain('<b>');
     expect(sendVoice).toHaveBeenCalledTimes(1);
     expect(sendVoice).toHaveBeenCalledWith(USER_ID, audio);
@@ -253,11 +253,11 @@ describe('Morning briefing scheduler', () => {
 
     expect(formatMorningBriefingSpeech([task], [], AFTER_0600, TIME_ZONE)).toBe(
       [
-        'صبح بخیر! برنامهٔ امروز، شنبه ۹ آبان ۱۴۰۵.',
-        'تسک‌های امروز:',
-        '۱. آماده کردن <اسلایدها>، ساعت ۰۹:۳۰، اولویت زیاد',
-        'رویدادها و جلسات امروز:',
-        'رویدادی برای امروز ثبت نشده.',
+        'Good morning! Today’s agenda, Saturday, 31 October 2026.',
+        'Today’s tasks:',
+        '1. آماده کردن <اسلایدها>, due at 09:30, high priority',
+        'Today’s events and meetings:',
+        'No events today.',
       ].join('\n'),
     );
   });
@@ -265,7 +265,7 @@ describe('Morning briefing scheduler', () => {
   it('summarizes only today’s actionable tasks', async () => {
     saveCaptureBundle(connection.db, {
       telegramId: USER_ID,
-      rawText: 'برنامهٔ امروز',
+      rawText: 'Today’s agenda',
       tasks: [
         {
           title: 'آماده کردن <اسلایدها>',
@@ -302,15 +302,15 @@ describe('Morning briefing scheduler', () => {
 
     const text = sendMessage.mock.calls[0]?.[1] ?? '';
 
-    expect(text).toContain('☀️ <b>صبح بخیر!</b>');
-    expect(text).toContain('برنامهٔ امروز · شنبه ۹ آبان ۱۴۰۵');
-    expect(text).toContain('📌 <b>تسک‌های امروز</b>');
-    expect(text).toContain('🔴 آماده کردن &lt;اسلایدها&gt; · ⏰ ۰۹:۳۰');
+    expect(text).toContain('☀️ <b>Good morning!</b>');
+    expect(text).toContain('Today’s agenda · Saturday, 31 October 2026');
+    expect(text).toContain('📌 <b>Today’s tasks</b>');
+    expect(text).toContain('🔴 آماده کردن &lt;اسلایدها&gt; · ⏰ 09:30');
     expect(text).not.toContain('<اسلایدها>');
-    expect(text).toContain('🟡 پرداخت قبض · ⏰ ۱۲:۰۰');
+    expect(text).toContain('🟡 پرداخت قبض · ⏰ 12:00');
     expect(text).not.toContain('کار تمام‌شده');
     expect(text).not.toContain('کار فردا');
-    expect(text).not.toContain('برای امروز چیزی ثبت نشده');
+    expect(text).not.toContain('Nothing is scheduled for today');
   });
 
   it('matches the exact Tehran day bounds, excludes completed tasks, and logs query diagnostics', async () => {
@@ -436,15 +436,15 @@ describe('Morning briefing scheduler', () => {
 
     const text = sendMessage.mock.calls[0]?.[1] ?? '';
 
-    expect(text).toContain('📌 <b>تسک‌های امروز</b>');
-    expect(text).toContain('📅 <b>رویدادها و جلسات امروز</b>');
+    expect(text).toContain('📌 <b>Today’s tasks</b>');
+    expect(text).toContain('📅 <b>Today’s events and meetings</b>');
     expect(text).toContain(
-      '🔴 کار عقب‌افتاده · ⚠️ عقب‌افتاده از جمعه ۸ آبان ۱۴۰۵ · ⏰ ۰۸:۳۰',
+      '🔴 کار عقب‌افتاده · ⚠️ overdue since Friday, 30 October 2026 · ⏰ 08:30',
     );
-    expect(text).toContain('🟡 پرداخت قبض · ⏰ ۱۲:۰۰');
-    expect(text).toContain('🟢 بلوک کاری · 🕒 ۱۳:۳۰–۱۴:۰۰');
+    expect(text).toContain('🟡 پرداخت قبض · ⏰ 12:00');
+    expect(text).toContain('🟢 بلوک کاری · 🕒 13:30–14:00');
     expect(text).toContain(
-      '🕒 <b>جلسهٔ &lt;تیم&gt;</b> · ۱۱:۳۰–۱۲:۳۰ · 📍 دفتر &lt;مرکزی&gt;',
+      '🕒 <b>جلسهٔ &lt;تیم&gt;</b> · 11:30–12:30 · 📍 دفتر &lt;مرکزی&gt;',
     );
     expect(text).not.toContain('کار انجام‌شده');
     expect(text).not.toContain('کار فردا');
@@ -454,14 +454,14 @@ describe('Morning briefing scheduler', () => {
 
     const speech = synthesizeSpeech.mock.calls[0]?.[0] ?? '';
 
-    expect(speech).toContain('تسک‌های امروز:');
-    expect(speech).toContain('رویدادها و جلسات امروز:');
+    expect(speech).toContain('Today’s tasks:');
+    expect(speech).toContain('Today’s events and meetings:');
     expect(speech).toContain(
-      '۱. کار عقب‌افتاده، عقب‌افتاده از جمعه ۸ آبان ۱۴۰۵، ساعت ۰۸:۳۰، اولویت زیاد',
+      '1. کار عقب‌افتاده, overdue since Friday, 30 October 2026, due at 08:30, high priority',
     );
-    expect(speech).toContain('۲. پرداخت قبض، ساعت ۱۲:۰۰، اولویت متوسط');
-    expect(speech).toContain('۳. بلوک کاری، از ساعت ۱۳:۳۰ تا ۱۴:۰۰، اولویت کم');
-    expect(speech).toContain('۱. جلسهٔ <تیم>، از ساعت ۱۱:۳۰ تا ۱۲:۳۰، در دفتر <مرکزی>');
+    expect(speech).toContain('2. پرداخت قبض, due at 12:00, medium priority');
+    expect(speech).toContain('3. بلوک کاری, from 13:30 to 14:00, low priority');
+    expect(speech).toContain('1. جلسهٔ <تیم>, from 11:30 to 12:30, at دفتر <مرکزی>');
     expect(speech).not.toContain('کار انجام‌شده');
     expect(speech).not.toContain('کار فردا');
     expect(speech).not.toContain('رویداد فردا');
@@ -541,8 +541,8 @@ describe('Morning briefing scheduler', () => {
     expect((await scheduler.runCatchUp(AFTER_0600)).failed).toBe(1);
     const first = sendMessage.mock.calls[0]?.[1];
     const second = sendMessage.mock.calls[1]?.[1];
-    expect(first).toContain('صبح بخیر');
-    expect(second).toContain('ادامهٔ برنامه');
+    expect(first).toContain('Good morning');
+    expect(second).toContain('Today’s agenda, continued');
     expect(connection.db.select().from(briefingDeliveries).get()?.sentAt).toBeNull();
 
     const restarted = createMorningBriefingScheduler(dependencies);

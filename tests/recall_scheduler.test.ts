@@ -345,7 +345,7 @@ describe('Grounded recall retrieval', () => {
     expect(result.grounded).toBe(false);
     expect(result.records).toHaveLength(0);
     expect(result.sources).toHaveLength(0);
-    expect(result.answer).toContain('پیدا نکردم');
+    expect(result.answer).toContain("couldn't find anything");
   });
 
   it('scopes retrieval to the requesting Telegram user', () => {
@@ -380,7 +380,7 @@ describe('Grounded recall retrieval', () => {
 
     expect(generate).not.toHaveBeenCalled();
     expect(result.grounded).toBe(false);
-    expect(result.answer).toContain('پیدا نکردم');
+    expect(result.answer).toContain("couldn't find anything");
   });
 
   it('applies Tehran today and tomorrow filters to dated records', () => {
@@ -498,7 +498,7 @@ describe('Recall question routing and commands', () => {
 
     const texts = sentTexts(calls);
     expect(texts[0]).toContain('پاسخ به فردا چه جلسه‌ای دارم؟');
-    expect(texts[1]).toContain('سؤالت چیه');
+    expect(texts[1]).toContain('What would you like to know?');
     expect(connection.db.select().from(captures).all()).toHaveLength(0);
   });
 
@@ -526,7 +526,7 @@ describe('Recall question routing and commands', () => {
     expect(capture).toBeDefined();
   });
 
-  it('replies with the Jalali daily agenda for /today and /briefing', async () => {
+  it('replies with the English daily agenda for /today and /briefing', async () => {
     seedRecallData(connection.db);
     const { bot, calls } = createTestBot(connection);
 
@@ -535,12 +535,12 @@ describe('Recall question routing and commands', () => {
 
     const texts = sentTexts(calls);
 
-    expect(texts[0]).toContain('📅 <b>برنامهٔ امروز</b>');
-    expect(texts[0]).toContain('جمعه ۸ آبان ۱۴۰۵');
+    expect(texts[0]).toContain('📅 <b>Today’s agenda</b>');
+    expect(texts[0]).toContain('Friday, 30 October 2026');
     expect(texts[0]).toContain('ارسال گزارش مالی');
     expect(texts[0]).toContain('تماس با شریک');
-    expect(texts[1]).toContain('☀️ <b>صبح بخیر!</b>');
-    expect(texts[1]).toContain('جمعه ۸ آبان ۱۴۰۵');
+    expect(texts[1]).toContain('☀️ <b>Good morning!</b>');
+    expect(texts[1]).toContain('Friday, 30 October 2026');
     expect(texts[1]).toContain('ارسال گزارش مالی');
     expect(connection.db.select().from(captures).all()).toHaveLength(1);
   });
@@ -551,8 +551,8 @@ describe('Recall question routing and commands', () => {
     await bot.handleUpdate(textUpdate('/today', { messageId: 77 }));
 
     const text = sentTexts(calls)[0] ?? '';
-    expect(text).toContain('برنامهٔ امروز');
-    expect(text).toContain('هنوز چیزی ثبت نکردی');
+    expect(text).toContain('Today’s agenda');
+    expect(text).toContain('Nothing saved yet');
   });
 });
 
@@ -579,7 +579,7 @@ describe('Durable reminder scheduler', () => {
     const delivered = sentTexts([
       { method: 'sendMessage', payload: { text: sendMessage.mock.calls[0]?.[1] } },
     ])[0];
-    expect(delivered).toContain('⏰ <b>یادآور</b>');
+    expect(delivered).toContain('⏰ <b>Reminder</b>');
     expect(delivered).toContain('زنگ زدن به مامان &lt;فوری&gt;');
     expect(delivered).not.toContain('<فوری>');
 
@@ -658,12 +658,12 @@ describe('Durable reminder scheduler', () => {
     expect(sendMessage).toHaveBeenCalledTimes(1);
 
     const briefingText = sendMessage.mock.calls[0]?.[1] ?? '';
-    expect(briefingText).toContain('☀️ <b>صبح بخیر!</b>');
-    expect(briefingText).toContain('شنبه ۹ آبان ۱۴۰۵');
+    expect(briefingText).toContain('☀️ <b>Good morning!</b>');
+    expect(briefingText).toContain('Saturday, 31 October 2026');
     expect(briefingText).toContain('آماده کردن &lt;اسلایدها&gt;');
     expect(briefingText).not.toContain('<اسلایدها>');
     expect(briefingText).toContain('پرداخت قبض');
-    expect(briefingText).toContain('عقب‌افتاده');
+    expect(briefingText).toContain('overdue');
     expect(briefingText).toContain('جلسه با تیم');
     expect(briefingText).toContain('تماس با دکتر');
 
@@ -687,7 +687,7 @@ describe('Durable reminder scheduler', () => {
     const nextDay = await scheduler.runOnce(new Date('2026-11-01T01:30:00.000Z'));
     expect(nextDay.sentBriefings).toBe(1);
     expect(sendMessage).toHaveBeenCalledTimes(3);
-    expect(sendMessage.mock.calls[2]?.[1]).toContain('۱۰ آبان ۱۴۰۵');
+    expect(sendMessage.mock.calls[2]?.[1]).toContain('1 November 2026');
   });
 
   it('catches up on the morning briefing right after a restart past 05:00', async () => {
@@ -705,8 +705,8 @@ describe('Durable reminder scheduler', () => {
     expect(result.sentBriefings).toBe(1);
     expect(sendMessage).toHaveBeenCalledTimes(1);
     const text = sendMessage.mock.calls[0]?.[1] ?? '';
-    expect(text).toContain('صبح بخیر');
-    expect(text).toContain('شنبه ۹ آبان ۱۴۰۵');
+    expect(text).toContain('Good morning');
+    expect(text).toContain('Saturday, 31 October 2026');
     expect(text).toContain('بررسی قرارداد');
 
     const again = await scheduler.runOnce(new Date(catchUpNow.getTime() + 60_000));
@@ -754,7 +754,7 @@ describe('Durable reminder scheduler', () => {
     expect(speechText).not.toContain('<b>');
     expect(speechText).not.toContain('&lt;');
     expect(speechText).toContain('آماده کردن <اسلایدها>');
-    expect(speechText).toContain('صبح بخیر');
+    expect(speechText).toContain('Good morning');
     expect(sendVoice).toHaveBeenCalledTimes(1);
     expect(sendVoice.mock.calls[0]?.[1].toString()).toBe('mp3-briefing-audio');
   });

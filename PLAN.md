@@ -1,10 +1,10 @@
 # PLAN.md — Secretary System Architecture & Execution Roadmap
 
 ## 1. Tech Stack & Environment
-- **Runtime & Language:** Node.js (v20+) with TypeScript (`strict: true`)
-- **Bot Framework:** `grammY` (Long-polling for local dev, Webhook-ready for prod)
+- **Runtime & Language:** Node.js 22.12+ on the 22 line or Node.js 24 with TypeScript (`strict: true`)
+- **Bot Framework:** `grammY` (long polling)
 - **Database & ORM:** SQLite (`better-sqlite3`) for local MVP via `Drizzle ORM`
-- **Date & Timezone Engine:** `date-fns-jalali`, `date-fns-tz` (Locked to `Asia/Tehran`)
+- **Date & Timezone Engine:** `date-fns-jalali`, `date-fns-tz` with a configurable IANA time zone (default `Asia/Tehran`)
 
 ## 2. Database Schema (`src/db/schema.ts`)
 - `users`: id, telegram_id, timezone, created_at

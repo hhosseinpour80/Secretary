@@ -1,23 +1,23 @@
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 
-// لود کردن متغیرهای محیطی از فایل .env
+// Load environment variables from .env.
 dotenv.config();
 
 const apiKey = process.env.GEMINI_API_KEY;
 
 if (!apiKey) {
-  console.error("❌ خطا: کلید GEMINI_API_KEY در فایل .env یافت نشد!");
+  console.error("❌ Set GEMINI_API_KEY in .env to run this standalone test.");
   process.exit(1);
 }
 
-// مقداردهی اولیه کلاینت گوگل گن‌آی
+// Initialize the Google Gen AI client.
 const ai = new GoogleGenAI({ apiKey });
 
 async function testGeminiConnection() {
-  console.log("🔄 در حال ارسال درخواست تست به API گوگل...");
-  
-  // لیست مدل‌هایی که احتمال می‌دهیم روی اکانت شما فعال باشند
+  console.log("🔄 Testing the Google Gemini API...");
+
+  // Check which models are available to the configured account.
   const modelsToTest = [
     "gemini-2.5-flash",
     "gemini-1.5-flash",
@@ -27,22 +27,22 @@ async function testGeminiConnection() {
 
   for (const modelName of modelsToTest) {
     try {
-      console.log(`\n👉 تست مدل: [ ${modelName} ] ...`);
+      console.log(`\n👉 Testing ${modelName}...`);
       const response = await ai.models.generateContent({
         model: modelName,
         contents: "Hello, reply with just 'OK' if you can read this.",
       });
 
-      console.log(`✅ موفق! مدل [ ${modelName} ] پاسخ داد:`);
-      console.log(`پاسخ مدل:`, response.text?.trim());
-      console.log(`\n🎉 این مدل کاملاً سالم است و روی حساب شما کار می‌کند! آن را در .env قرار دهید.`);
+      console.log(`✅ ${modelName} responded successfully.`);
+      console.log(`Model response`, response.text?.trim());
+      console.log(`\n🎉 This confirms access through Google, independently of Secretary’s OpenRouter configuration.`);
       return;
     } catch (error: any) {
-      console.log(`❌ مدل [ ${modelName} ] خطا داد:`, error?.message || error);
+      console.log(`❌ Request to ${modelName} failed.`, error?.message || error);
     }
   }
 
-  console.log("\n❌ هیچ‌کدام از مدل‌های تست‌شده پاسخ ندادند. لطفا اعتبار یا نوع کلید API خود را در Google AI Studio بررسی کنید.");
+  console.log("\n❌ No model responded. Check the API key and model access in Google AI Studio.");
 }
 
 testGeminiConnection();

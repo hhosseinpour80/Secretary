@@ -12,14 +12,13 @@ import {
   type TaskStatus,
 } from '../db/schema.js';
 import {
-  formatJalaliDate,
-  formatJalaliDisplay,
-  formatJalaliTime,
+  formatDisplayDate,
+  formatDisplayDateTime,
+  formatDisplayTime,
   getZonedDateKey,
   getZonedDayRange,
   getZonedTimeOnDay,
   TEHRAN_TIME_ZONE,
-  toPersianDigits,
 } from '../services/time.js';
 import { synthesizeSpeech, type SynthesizeSpeechFn } from '../services/tts.js';
 import { DELIVERY_LEASE_MS } from '../services/scheduler.js';
@@ -86,10 +85,10 @@ export const buildEmptyMorningBriefing = (
   timeZone: string = TEHRAN_TIME_ZONE,
 ): string =>
   [
-    '☀️ صبح بخیر!',
-    `برنامهٔ امروز · ${formatJalaliDate(now, timeZone)}`,
+    '☀️ Good morning!',
+    `Today’s agenda · ${formatDisplayDate(now, timeZone)}`,
     '',
-    'برای امروز چیزی ثبت نشده؛ یک روز سبک داری. اگر چیزی ذهنت رو مشغول کرده، همین حالا بفرستش.',
+    'Nothing is scheduled for today. Send a message if you have something to add.',
   ].join('\n');
 
 export const getTodayTasksForBriefing = (
@@ -230,10 +229,10 @@ export const getTodayEventsForBriefing = (
     .all();
 };
 
-const EMPTY_TASKS_HTML = '<i>تسکی برای امروز نداری.</i>';
-const EMPTY_EVENTS_HTML = '<i>رویدادی برای امروز ثبت نشده.</i>';
-const EMPTY_TASKS_SPEECH = 'تسکی برای امروز نداری.';
-const EMPTY_EVENTS_SPEECH = 'رویدادی برای امروز ثبت نشده.';
+const EMPTY_TASKS_HTML = '<i>No tasks today.</i>';
+const EMPTY_EVENTS_HTML = '<i>No events today.</i>';
+const EMPTY_TASKS_SPEECH = 'No tasks today.';
+const EMPTY_EVENTS_SPEECH = 'No events today.';
 
 const isSameZonedDay = (first: Date, second: Date, timeZone: string): boolean =>
   getZonedDateKey(first, timeZone) === getZonedDateKey(second, timeZone);
@@ -243,8 +242,8 @@ const isOverdueTask = (task: Task, now: Date): boolean =>
 
 const formatHtmlRange = (start: Date, end: Date, timeZone: string): string =>
   isSameZonedDay(start, end, timeZone)
-    ? `${formatJalaliTime(start, timeZone)}–${formatJalaliTime(end, timeZone)}`
-    : `${formatJalaliTime(start, timeZone)} تا ${formatJalaliDisplay(end.toISOString(), timeZone)}`;
+    ? `${formatDisplayTime(start, timeZone)}–${formatDisplayTime(end, timeZone)}`
+    : `${formatDisplayTime(start, timeZone)} to ${formatDisplayDateTime(end.toISOString(), timeZone)}`;
 
 const formatBriefingField = (value: string): string => {
   const characters = [...value.replace(/\s+/g, ' ').trim()];
@@ -255,14 +254,14 @@ const formatHtmlTaskLine = (task: Task, now: Date, timeZone: string): string => 
   let time = '';
 
   if (task.dueAt && isOverdueTask(task, now)) {
-    const dueTime = formatJalaliTime(task.dueAt, timeZone);
+    const dueTime = formatDisplayTime(task.dueAt, timeZone);
     time = isSameZonedDay(task.dueAt, now, timeZone)
-      ? ` · ⚠️ عقب‌افتاده · ⏰ ${dueTime}`
-      : ` · ⚠️ عقب‌افتاده از ${escapeHtml(formatJalaliDate(task.dueAt, timeZone))} · ⏰ ${dueTime}`;
+      ? ` · ⚠️ overdue · ⏰ ${dueTime}`
+      : ` · ⚠️ overdue since ${escapeHtml(formatDisplayDate(task.dueAt, timeZone))} · ⏰ ${dueTime}`;
   } else if (task.startAt && task.endAt) {
     time = ` · 🕒 ${formatHtmlRange(task.startAt, task.endAt, timeZone)}`;
   } else if (task.dueAt) {
-    time = ` · ⏰ ${formatJalaliTime(task.dueAt, timeZone)}`;
+    time = ` · ⏰ ${formatDisplayTime(task.dueAt, timeZone)}`;
   }
 
   return `${PRIORITY_ICONS[task.priority]} ${formatBriefingField(task.title)}${time}`;
@@ -271,7 +270,7 @@ const formatHtmlTaskLine = (task: Task, now: Date, timeZone: string): string => 
 const formatHtmlEventLine = (event: Event, timeZone: string): string => {
   const time = event.endAt
     ? formatHtmlRange(event.startAt, event.endAt, timeZone)
-    : formatJalaliTime(event.startAt, timeZone);
+    : formatDisplayTime(event.startAt, timeZone);
   const location = event.location ? ` · 📍 ${formatBriefingField(event.location)}` : '';
 
   return `🕒 <b>${formatBriefingField(event.title)}</b> · ${time}${location}`;
@@ -297,10 +296,10 @@ export const formatMorningBriefing = (
       : [EMPTY_EVENTS_HTML];
 
   return [
-    '☀️ <b>صبح بخیر!</b>',
-    `<i>برنامهٔ امروز · ${escapeHtml(formatJalaliDate(now, timeZone))}</i>`,
-    ['📌 <b>تسک‌های امروز</b>', ...taskLines].join('\n'),
-    ['📅 <b>رویدادها و جلسات امروز</b>', ...eventLines].join('\n'),
+    '☀️ <b>Good morning!</b>',
+    `<i>Today’s agenda · ${escapeHtml(formatDisplayDate(now, timeZone))}</i>`,
+    ['📌 <b>Today’s tasks</b>', ...taskLines].join('\n'),
+    ['📅 <b>Today’s events and meetings</b>', ...eventLines].join('\n'),
   ].join('\n\n');
 };
 
@@ -310,7 +309,7 @@ const formatMorningMessages = (todayTasks: Task[], todayEvents: Event[], now: Da
   for (const line of formatMorningBriefing(todayTasks, todayEvents, now, timeZone).split('\n')) {
     if (current.length + line.length + 1 > TELEGRAM_MESSAGE_LIMIT) {
       messages.push(current.trimEnd());
-      current = '<b>ادامهٔ برنامهٔ امروز</b>';
+      current = '<b>Today’s agenda, continued</b>';
     }
     current = current ? `${current}\n${line}` : line;
   }
@@ -319,15 +318,15 @@ const formatMorningMessages = (todayTasks: Task[], todayEvents: Event[], now: Da
 };
 
 const SPEECH_PRIORITY_LABELS: Record<TaskPriority, string> = {
-  high: 'زیاد',
-  medium: 'متوسط',
-  low: 'کم',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
 };
 
 const formatSpeechRange = (start: Date, end: Date, timeZone: string): string =>
   isSameZonedDay(start, end, timeZone)
-    ? `از ساعت ${formatJalaliTime(start, timeZone)} تا ${formatJalaliTime(end, timeZone)}`
-    : `از ${formatJalaliDisplay(start.toISOString(), timeZone)} تا ${formatJalaliDisplay(end.toISOString(), timeZone)}`;
+    ? `from ${formatDisplayTime(start, timeZone)} to ${formatDisplayTime(end, timeZone)}`
+    : `from ${formatDisplayDateTime(start.toISOString(), timeZone)} to ${formatDisplayDateTime(end.toISOString(), timeZone)}`;
 
 const formatSpeechTaskLine = (
   task: Task,
@@ -335,27 +334,27 @@ const formatSpeechTaskLine = (
   now: Date,
   timeZone: string,
 ): string => {
-  const position = toPersianDigits(String(index + 1));
+  const position = String(index + 1);
   const priority = SPEECH_PRIORITY_LABELS[task.priority];
 
   if (task.dueAt && isOverdueTask(task, now)) {
-    const dueTime = formatJalaliTime(task.dueAt, timeZone);
+    const dueTime = formatDisplayTime(task.dueAt, timeZone);
     const overdue = isSameZonedDay(task.dueAt, now, timeZone)
-      ? `عقب‌افتاده، ساعت ${dueTime}`
-      : `عقب‌افتاده از ${formatJalaliDate(task.dueAt, timeZone)}، ساعت ${dueTime}`;
+      ? `overdue, due at ${dueTime}`
+      : `overdue since ${formatDisplayDate(task.dueAt, timeZone)}, due at ${dueTime}`;
 
-    return `${position}. ${task.title}، ${overdue}، اولویت ${priority}`;
+    return `${position}. ${task.title}, ${overdue}, ${priority.toLowerCase()} priority`;
   }
 
   if (task.startAt && task.endAt) {
-    return `${position}. ${task.title}، ${formatSpeechRange(task.startAt, task.endAt, timeZone)}، اولویت ${priority}`;
+    return `${position}. ${task.title}, ${formatSpeechRange(task.startAt, task.endAt, timeZone)}, ${priority.toLowerCase()} priority`;
   }
 
   if (task.dueAt) {
-    return `${position}. ${task.title}، ساعت ${formatJalaliTime(task.dueAt, timeZone)}، اولویت ${priority}`;
+    return `${position}. ${task.title}, due at ${formatDisplayTime(task.dueAt, timeZone)}, ${priority.toLowerCase()} priority`;
   }
 
-  return `${position}. ${task.title}، اولویت ${priority}`;
+  return `${position}. ${task.title}, ${priority.toLowerCase()} priority`;
 };
 
 const formatSpeechEventLine = (
@@ -363,13 +362,13 @@ const formatSpeechEventLine = (
   index: number,
   timeZone: string,
 ): string => {
-  const position = toPersianDigits(String(index + 1));
+  const position = String(index + 1);
   const when = event.endAt
     ? formatSpeechRange(event.startAt, event.endAt, timeZone)
-    : `ساعت ${formatJalaliTime(event.startAt, timeZone)}`;
-  const location = event.location ? `، در ${event.location}` : '';
+    : `at ${formatDisplayTime(event.startAt, timeZone)}`;
+  const location = event.location ? `, at ${event.location}` : '';
 
-  return `${position}. ${event.title}، ${when}${location}`;
+  return `${position}. ${event.title}, ${when}${location}`;
 };
 
 export const formatMorningBriefingSpeech = (
@@ -378,10 +377,10 @@ export const formatMorningBriefingSpeech = (
   now: Date = new Date(),
   timeZone: string = TEHRAN_TIME_ZONE,
 ): string => {
-  const date = formatJalaliDate(now, timeZone);
+  const date = formatDisplayDate(now, timeZone);
 
   if (todayTasks.length === 0 && todayEvents.length === 0) {
-    return `صبح بخیر! برنامهٔ امروز، ${date}. برای امروز چیزی ثبت نشده؛ یک روز سبک داری. اگر چیزی ذهنت رو مشغول کرده، همین حالا بفرستش.`;
+    return `Good morning! Today’s agenda, ${date}. Nothing is scheduled for today. Send a message if you have something to add.`;
   }
 
   const taskLines =
@@ -394,10 +393,10 @@ export const formatMorningBriefingSpeech = (
       : [EMPTY_EVENTS_SPEECH];
 
   return [
-    `صبح بخیر! برنامهٔ امروز، ${date}.`,
-    'تسک‌های امروز:',
+    `Good morning! Today’s agenda, ${date}.`,
+    'Today’s tasks:',
     ...taskLines,
-    'رویدادها و جلسات امروز:',
+    'Today’s events and meetings:',
     ...eventLines,
   ].join('\n');
 };
@@ -473,7 +472,7 @@ export const createMorningBriefingScheduler = (
       try {
         const { tasks, events } = getAgenda();
         const speech = formatMorningBriefingSpeech(tasks, events, runNow, timeZone);
-        const audio = await synthesize(speech.length > 4_000 ? `${speech.slice(0, 3_950)}… ادامه در پیام متنی.` : speech);
+        const audio = await synthesize(speech.length > 4_000 ? `${speech.slice(0, 3_950)}… See the text message for the rest.` : speech);
         await sendVoice(telegramId, audio);
       } catch {
         console.error('Morning briefing audio failed after text delivery');

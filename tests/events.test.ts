@@ -105,7 +105,7 @@ describe('Events command', () => {
     connection.close();
   });
 
-  it('lists today’s and upcoming events grouped by Jalali day with time ranges', async () => {
+  it('lists today’s and upcoming events grouped by local day with time ranges', async () => {
     saveCaptureBundle(connection.db, {
       telegramId: USER_ID,
       rawText: 'برنامهٔ جلسات',
@@ -150,15 +150,15 @@ describe('Events command', () => {
 
     const text = sentText(calls);
 
-    expect(text).toContain('📅 <b>رویدادها</b> · ۳ مورد');
-    expect(text).toContain('<b>امروز · دوشنبه ۱۱ آبان ۱۴۰۵</b>');
-    expect(text).toContain('🕒 <b>جلسه صبح</b> · ۰۶:۳۰–۰۷:۳۰');
+    expect(text).toContain('📅 <b>Events</b> · 3');
+    expect(text).toContain('<b>Today · Monday, 2 November 2026</b>');
+    expect(text).toContain('🕒 <b>جلسه صبح</b> · 06:30–07:30');
     expect(text).toContain(
-      '🕒 <b>جلسه هارمونی</b> · ۱۵:۰۰–۱۶:۰۰ · 📍 اتاق &lt;جلسات&gt;',
+      '🕒 <b>جلسه هارمونی</b> · 15:00–16:00 · 📍 اتاق &lt;جلسات&gt;',
     );
     expect(text).not.toContain('<جلسات>');
-    expect(text).toContain('<b>فردا · سه‌شنبه ۱۲ آبان ۱۴۰۵</b>');
-    expect(text).toContain('🕒 <b>بررسی قرارداد</b> · ۰۸:۳۰–۰۹:۳۰');
+    expect(text).toContain('<b>Tomorrow · Tuesday, 3 November 2026</b>');
+    expect(text).toContain('🕒 <b>بررسی قرارداد</b> · 08:30–09:30');
     expect(text).not.toContain('رویداد دیروز');
     expect(text).not.toContain('رویداد دیگران');
   });
@@ -168,7 +168,7 @@ describe('Events command', () => {
 
     await bot.handleUpdate(commandUpdate('/events'));
 
-    expect(sentText(calls)).toContain('رویدادی ثبت نشده');
+    expect(sentText(calls)).toContain('No upcoming events');
   });
 
   it('documents the events command in help', async () => {

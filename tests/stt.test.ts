@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  DEFAULT_STT_LANGUAGE,
   GROQ_TRANSCRIPTIONS_URL,
   GROQ_TRANSCRIPTION_MODEL,
   OPENAI_TRANSCRIPTIONS_URL,
@@ -77,13 +76,13 @@ describe('resolveSttProvider', () => {
 });
 
 describe('transcribeAudio', () => {
-  it('uploads a buffer to OpenAI Whisper with Persian language and bearer auth', async () => {
+  it('uploads a buffer to OpenAI Whisper with language detection and bearer auth', async () => {
     vi.stubEnv('OPENAI_API_KEY', 'sk-openai-test');
     vi.stubEnv('GROQ_API_KEY', 'gsk-groq-test');
-    const fetchMock = mockFetchResponse(transcriptResponse('  سلام دنیا  '));
+    const fetchMock = mockFetchResponse(transcriptResponse('  Hello world  '));
 
     await expect(transcribeAudio(Buffer.from('OggS-audio'), { fileName: 'voice.ogg' })).resolves.toBe(
-      'سلام دنیا',
+      'Hello world',
     );
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -95,8 +94,7 @@ describe('transcribeAudio', () => {
 
     const form = formOf(init);
     expect(form.get('model')).toBe(OPENAI_TRANSCRIPTION_MODEL);
-    expect(form.get('language')).toBe(DEFAULT_STT_LANGUAGE);
-    expect(form.get('language')).toBe('fa');
+    expect(form.has('language')).toBe(false);
     expect(form.get('response_format')).toBe('json');
 
     const uploaded = form.get('file') as File;
@@ -129,7 +127,7 @@ describe('transcribeAudio', () => {
     const fetchMock = mockFetchResponse(transcriptResponse('متن فارسی'));
 
     await expect(
-      transcribeAudio(Buffer.from('ID3-audio'), { fileName: 'note.mp3', mimeType: 'audio/mpeg' }),
+      transcribeAudio(Buffer.from('ID3-audio'), { fileName: 'note.mp3', mimeType: 'audio/mpeg', language: 'fa' }),
     ).resolves.toBe('متن فارسی');
 
     const [url, init] = fetchMock.mock.calls[0]!;
@@ -137,6 +135,7 @@ describe('transcribeAudio', () => {
     expect(url).toBe(GROQ_TRANSCRIPTIONS_URL);
     expect(init?.headers).toEqual({ Authorization: 'Bearer gsk-groq-test' });
     expect(formOf(init).get('model')).toBe(GROQ_TRANSCRIPTION_MODEL);
+    expect(formOf(init).get('language')).toBe('fa');
     expect((formOf(init).get('file') as File).name).toBe('audio.mp3');
   });
 

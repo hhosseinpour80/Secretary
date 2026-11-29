@@ -4,8 +4,7 @@ import type { Database } from '../db/index.js';
 import { tasks, users, type Task, type TaskStatus } from '../db/schema.js';
 import { DELIVERY_LEASE_MS } from '../services/scheduler.js';
 import {
-  formatJalaliDate,
-  formatJalaliTime,
+  formatDisplayDateTime,
   TEHRAN_TIME_ZONE,
 } from '../services/time.js';
 import { escapeHtml } from './formatters.js';
@@ -83,11 +82,11 @@ export const formatTaskReminder = (
   timeZone: string = TEHRAN_TIME_ZONE,
 ): string => {
   const dueLabel = task.dueAt
-    ? `${formatJalaliDate(task.dueAt, timeZone)} — ساعت ${formatJalaliTime(task.dueAt, timeZone)}`
-    : 'بدون زمان مشخص';
+    ? `${formatDisplayDateTime(task.dueAt, timeZone)}`
+    : 'No due time';
 
   return [
-    '⏰ <b>یادآور تسک</b>',
+    '⏰ <b>Task reminder</b>',
     `<blockquote>📌 ${escapeHtml(task.title)}</blockquote>`,
     `🕒 ${dueLabel}`,
   ].join('\n');

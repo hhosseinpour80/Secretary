@@ -140,7 +140,7 @@ describe('Notes command', () => {
 
     const text = sentText(calls);
 
-    expect(text).toContain('🗒 <b>یادداشت‌ها</b> · ۲ مورد');
+    expect(text).toContain('🗒 <b>Notes</b> · 2');
     expect(text).toContain('💡 <b>اپ &lt;جدید&gt;</b>');
     expect(text).toContain('<blockquote>یک ایده &lt;مهم&gt; برای محصول</blockquote>');
     expect(text).toContain('#product #ایده');
@@ -166,7 +166,7 @@ describe('Notes command', () => {
 
     const text = sentText(calls);
 
-    expect(text).toContain('· 💡 ایده · ۱ مورد');
+    expect(text).toContain('· 💡 Idea · 1');
     expect(text).toContain('ایده اول');
     expect(text).not.toContain('یادداشت اول');
     expect(text).not.toContain('هدف اول');
@@ -177,7 +177,7 @@ describe('Notes command', () => {
 
     await bot.handleUpdate(commandUpdate('/notes reminder'));
 
-    expect(sentText(calls)).toContain('این نوع یادداشت رو نمی‌شناسم');
+    expect(sentText(calls)).toContain('Unknown note filter');
   });
 
   it('shows a friendly empty state when the user has no notes', async () => {
@@ -185,7 +185,7 @@ describe('Notes command', () => {
 
     await bot.handleUpdate(commandUpdate('/notes'));
 
-    expect(sentText(calls)).toContain('یادداشتی ثبت نشده');
+    expect(sentText(calls)).toContain('No notes saved');
   });
 
   it('scopes notes to the requesting Telegram user', async () => {

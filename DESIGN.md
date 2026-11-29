@@ -1,19 +1,19 @@
-# DESIGN.md — Secretary UX & conversational UI System
+# Secretary conversation design
 
-## 1. Core UX Philosophy (ADHD-Friendly & Zero-Friction)
-- **Dump First, Structure Silently:** The user sends voice notes, messy Farsi/English text, or forwarded messages. The bot NEVER forces the user into multi-step questionnaires.
-- **Optimistic Persistence:** Everything is saved immediately as a Raw Capture and structured into entities. If there is slight ambiguity, the bot saves the best guess and offers a 1-tap Inline Keyboard to adjust.
-- **Visual Scannability:** Responses must be compact, structured, and easy to scan in under 3 seconds using Telegram HTML formatting (`<b>`, `<i>`, `<code>`, `<blockquote>`). Avoid walls of text.
-- **Bilingual & Bi-Calendar Native:** Seamlessly process Farsi, English, and Finglish. Always display dates in both **Jalali (شمسی)** as primary and **Gregorian (میلادی)** or relative time as secondary context (e.g., `شنبه ۴ آبان (فردا - ۱۵:۰۰)`).
+## Capture and feedback
+- **Dump First, Structure Silently:** Users can send a voice note, a free-form message in English or Persian, or a forwarded message. One message can create several entries.
+- **Optimistic Persistence:** Save the original message or Telegram file reference before extracting entries. Offer a one-tap Undo capture action on confirmations.
+- **Visual Scannability:** Use short labels and Telegram HTML formatting (`<b>`, `<i>`, `<code>`, `<blockquote>`). Avoid walls of text.
+- **Dates and language:** Use English for the interface and show Gregorian dates in the configured time zone. Interpret Jalali dates in Persian captures and preserve the original language of saved entries.
 
-## 2. Visual Hierarchy & Iconography System (Status & Entities)
-- 📌 **Task (تسک / اقدام):** Actionable items with or without deadlines.
-- 📅 **Event (رویداد / جلسه):** Time-bound calendar occurrences.
-- 💡 **Idea (ایده):** Brainstorms, product concepts, or creative sparks.
-- 🧠 **Memory / Note (حافظه / یادداشت):** Podcasts listened to, facts, quotes, or reference info.
-- ⚙️ **Rule (قانون رفتاری):** System instructions defined by the user.
-- ⏰ **Reminder (یادآور):** Scheduled notifications.
+## Entries
+- 📌 **Task:** Actionable items with or without deadlines.
+- 📅 **Event:** Time-bound calendar occurrences.
+- 💡 **Idea:** Brainstorms, product concepts, or creative sparks.
+- 🧠 **Memory / Note:** Podcasts listened to, facts, quotes, or reference info.
+- ⚙️ **Rule:** System instructions defined by the user.
+- ⏰ **Reminder:** Scheduled notifications.
 
 ### Priority & Context Badges
 - 🔴 `High` | 🟡 `Medium` | 🟢 `Low`
-- 🏷 `#Work` (شرکت) | `#Personal` (شخصی) | `#Startup` (پروژه/استارتاپ)
+- 🏷 `#Work` | `#Personal` | `#Startup`

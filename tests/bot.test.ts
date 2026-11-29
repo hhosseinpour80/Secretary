@@ -157,7 +157,7 @@ const callbackUpdate = (
         message_id: messageId,
         date: 1_700_000_000,
         chat: privateChat(userId),
-        text: '✅ ثبت شد',
+        text: '✅ Saved',
       },
     },
   };
@@ -366,7 +366,7 @@ describe('Telegram authorization middleware', () => {
     expect(extract).not.toHaveBeenCalled();
     expect(calls).toHaveLength(1);
     expect(calls[0]?.method).toBe('sendMessage');
-    expect(String(calls[0]?.payload.text)).toContain('سلام');
+    expect(String(calls[0]?.payload.text)).toContain('Hi! I’m Secretary.');
     expect(connection.db.select().from(captures).all()).toHaveLength(0);
   });
 
@@ -380,13 +380,29 @@ describe('Telegram authorization middleware', () => {
   });
 
   it('demonstrates capture, deduplication, lists, delivery and undo through the bot', async () => {
-    const extract = createExtractor(sampleResult());
+    const sample = sampleResult();
+    const result = {
+      ...sample,
+      tasks: sample.tasks.map((task) => ({ ...task, title: 'Send the report' })),
+      events: sample.events.map((event) => ({ ...event, title: 'Team meeting' })),
+      memories: [],
+      rules: [],
+      reminders: sample.reminders.map((reminder) => ({ ...reminder, message: 'Call the venue' })),
+    };
+    const extract = createExtractor(result);
     extract.mockImplementationOnce(async () => {
       expect(connection.db.select().from(captures).get()).toMatchObject({ status: 'pending' });
-      return sampleResult();
+      return result;
     });
-    const { bot, calls } = createTestBot(connection, { extract, timeZone: 'Europe/Stockholm' });
-    const update = textUpdate('گزارش بفرستم، جلسه دارم، زنگ زدن را یادآوری کن', { messageId: 120 });
+    const { bot, calls } = createTestBot(connection, {
+      extract,
+      timeZone: 'Europe/Stockholm',
+      transcribe: createTranscriber('A voice note'),
+    });
+    const update = textUpdate(
+      'I have a team meeting tomorrow. Send the report and remind me to call the venue.',
+      { messageId: 120 },
+    );
     await bot.handleUpdate(update);
     await bot.handleUpdate(update);
     expect(extract).toHaveBeenCalledTimes(1);
@@ -396,8 +412,8 @@ describe('Telegram authorization middleware', () => {
 
     await bot.handleUpdate(textUpdate('/tasks', { messageId: 121 }));
     await bot.handleUpdate(textUpdate('/events', { messageId: 122 }));
-    expect(calls.some((call) => String(call.payload.text).includes('ارسال گزارش'))).toBe(true);
-    expect(calls.some((call) => String(call.payload.text).includes('جلسه با تیم'))).toBe(true);
+    expect(calls.some((call) => String(call.payload.text).includes('Send the report'))).toBe(true);
+    expect(calls.some((call) => String(call.payload.text).includes('Team meeting'))).toBe(true);
 
     const scheduler = createScheduler({
       db: connection.db, telegramIds: [USER_ID], briefingEnabled: false,
@@ -411,7 +427,7 @@ describe('Telegram authorization middleware', () => {
 
     await bot.handleUpdate(voiceUpdate({ messageId: 124 }));
     expect(connection.db.select().from(captures).get()).toMatchObject({
-      sourceType: 'voice', rawText: 'یک یادداشت صوتی', status: 'processed', telegramFileId: null,
+      sourceType: 'voice', rawText: 'A voice note', status: 'processed', telegramFileId: null,
     });
   });
 });
@@ -428,7 +444,7 @@ describe('Text capture flow', () => {
     connection.close();
   });
 
-  it('extracts, persists, injects active rules, and renders a Jalali confirmation', async () => {
+  it('extracts, persists, injects active rules, and renders a Gregorian confirmation', async () => {
     const seed = saveCaptureBundle(connection.db, {
       telegramId: USER_ID,
       rawText: 'کپچر اولیه',
@@ -511,30 +527,30 @@ describe('Text capture flow', () => {
 
     const text = String(send!.payload.text);
 
-    expect(text).toContain('✅ <b>ثبت شد</b> · ۵ مورد');
+    expect(text).toContain('✅ <b>Saved</b> · 5 items');
     expect(text).toContain('📌 <b>ارسال گزارش &lt;فوری&gt;</b>');
-    expect(text).toContain('🔴 زیاد');
-    expect(text).toContain('جمعه ۸ آبان ۱۴۰۵ — ساعت ۲۳:۵۹ (امروز)');
+    expect(text).toContain('🔴 High');
+    expect(text).toContain('Friday, 30 October 2026 · 23:59 (Today)');
     expect(text).toContain('📅 <b>جلسه با تیم</b>');
-    expect(text).toContain('شنبه ۹ آبان ۱۴۰۵ — ساعت ۱۵:۰۰');
-    expect(text).toContain('(تا ۱۶:۳۰)');
-    expect(text).toContain('فردا');
+    expect(text).toContain('Saturday, 31 October 2026 · 15:00');
+    expect(text).toContain('(until 16:30)');
+    expect(text).toContain('Tomorrow');
     expect(text).toContain('📍 اتاق &lt;جلسات&gt;');
     expect(text).toContain('💡 <b>اپ جدید</b>');
     expect(text).toContain('<blockquote>یک تور &lt;تعاملی&gt; بسازیم</blockquote>');
     expect(text).toContain('#product #ایده');
-    expect(text).toContain('⚙️ <b>قانون جدید</b>');
+    expect(text).toContain('⚙️ <b>New rule</b>');
     expect(text).toContain('همیشه &lt;کار&gt; را اول انجام بده');
-    expect(text).toContain('⏰ <b>یادآور</b>');
-    expect(text).toContain('جمعه ۸ آبان ۱۴۰۵ — ساعت ۲۱:۰۰ (امروز)');
+    expect(text).toContain('⏰ <b>Reminder</b>');
+    expect(text).toContain('Friday, 30 October 2026 · 21:00 (Today)');
     expect(text).toContain('<blockquote>زنگ زدن به مامان &lt;فوری&gt;</blockquote>');
     expect(text).not.toContain('<فوری>');
     expect(text).not.toContain('<تعاملی>');
 
     const keyboard = replyKeyboard(send);
     expect(keyboard.inline_keyboard).toEqual([
-      [{ text: '✅ انجام شد', callback_data: `capture:done:${capture!.id}` }],
-      [{ text: '🗑 حذف و لغو', callback_data: `capture:undo:${capture!.id}` }],
+      [{ text: '✅ Mark done', callback_data: `capture:done:${capture!.id}` }],
+      [{ text: '🗑 Undo capture', callback_data: `capture:undo:${capture!.id}` }],
     ]);
   });
 
@@ -586,7 +602,7 @@ describe('Text capture flow', () => {
     expect(storedTask?.status).toBe('pending');
 
     const text = String(findCall(calls, 'sendMessage')?.payload.text);
-    expect(text).toContain('⚠️ <b>تداخل زمانی</b>');
+    expect(text).toContain('⚠️ <b>Schedule conflict</b>');
     expect(text).toContain('📅 <b>جلسهٔ موجود</b>');
   });
 
@@ -624,7 +640,7 @@ describe('Text capture flow', () => {
 
     const text = String(findCall(calls, 'sendMessage')?.payload.text);
     expect(text).toContain('بلوک بدون تداخل');
-    expect(text).not.toContain('⚠️ <b>تداخل زمانی</b>');
+    expect(text).not.toContain('⚠️ <b>Schedule conflict</b>');
   });
 
   it('warns when a due-only task time falls inside an existing block', async () => {
@@ -672,7 +688,7 @@ describe('Text capture flow', () => {
     expect(storedTask?.endAt?.toISOString()).toBe('2026-10-31T13:00:00.000Z');
 
     const text = String(findCall(calls, 'sendMessage')?.payload.text);
-    expect(text).toContain('⚠️ <b>تداخل زمانی</b>');
+    expect(text).toContain('⚠️ <b>Schedule conflict</b>');
     expect(text).toContain('📅 <b>بلوک طولانی</b>');
   });
 
@@ -684,7 +700,7 @@ describe('Text capture flow', () => {
     });
 
     expect(buildCaptureKeyboard(bundle.capture.id, { canComplete: false }).inline_keyboard).toEqual([
-      [{ text: '🗑 حذف و لغو', callback_data: `capture:undo:${bundle.capture.id}` }],
+      [{ text: '🗑 Undo capture', callback_data: `capture:undo:${bundle.capture.id}` }],
     ]);
   });
 });
@@ -718,7 +734,6 @@ describe('Voice capture flow', () => {
     expect(saveVoiceFile.mock.calls[0]?.[1]).toBe('voice-file-id');
     expect(transcribe).toHaveBeenCalledTimes(1);
     expect(transcribe).toHaveBeenCalledWith(TEST_VOICE_PATH, {
-      language: 'fa',
       fileName: 'audio.ogg',
       mimeType: 'audio/ogg',
     });
@@ -765,7 +780,7 @@ describe('Voice capture flow', () => {
     expect(briefingTasks.map((task) => task.id)).toContain(storedTasks[0]?.id);
 
     const send = findCall(calls, 'sendMessage');
-    expect(String(send?.payload.text)).toContain('✅ <b>پیام صوتی ثبت شد</b> · ۵ مورد');
+    expect(String(send?.payload.text)).toContain('✅ <b>Voice note saved</b> · 5 items');
   });
 
   it('routes an actionable voice task to the pending tasks table and shows it in /tasks', async () => {
@@ -840,7 +855,7 @@ describe('Voice capture flow', () => {
     expect(
       (taskList?.payload.reply_markup as InlineKeyboard).inline_keyboard[0]?.[0],
     ).toEqual({
-      text: '✅ انجام شد ۱',
+      text: '✅ Done 1',
       callback_data: `task:done:${storedTasks[0]!.id}`,
     });
   });
@@ -860,7 +875,6 @@ describe('Voice capture flow', () => {
 
     expect(saveVoiceFile.mock.calls[0]?.[1]).toBe('audio-file-id');
     expect(transcribe).toHaveBeenCalledWith(audioPath, {
-      language: 'fa',
       mimeType: 'audio/mpeg',
     });
     expect(cleanup).toHaveBeenCalledTimes(1);
@@ -879,8 +893,8 @@ describe('Voice capture flow', () => {
     expect(capture!.rawText).toBe('یک یادداشت صوتی');
 
     const send = findCall(calls, 'sendMessage');
-    expect(String(send?.payload.text)).toContain('✅ <b>پیام صوتی ثبت شد</b>');
-    expect(String(send?.payload.text)).toContain('مورد قابل استخراجی پیدا نشد');
+    expect(String(send?.payload.text)).toContain('✅ <b>Voice note saved</b>');
+    expect(String(send?.payload.text)).toContain('No structured entries found');
   });
 
   it('sends a polite fallback and cleans up when transcription fails', async () => {
@@ -909,7 +923,7 @@ describe('Voice capture flow', () => {
     });
 
     const send = findCall(calls, 'sendMessage');
-    expect(String(send?.payload.text)).toContain('پیام صوتی رو نتونستم پردازش کنم');
+    expect(String(send?.payload.text)).toContain('Voice note processing failed');
     expect(send?.payload.parse_mode).toBe('HTML');
 
     transcribe.mockResolvedValueOnce('ویس بازیابی شد');
@@ -943,7 +957,7 @@ describe('Voice capture flow', () => {
       status: 'failed', telegramFileId: 'voice-file-id', rawText: '',
     });
     expect(String(findCall(calls, 'sendMessage')?.payload.text)).toContain(
-      'پیام صوتی رو نتونستم پردازش کنم',
+      'Voice note processing failed',
     );
   });
 
@@ -979,10 +993,10 @@ describe('Voice capture flow', () => {
     const send = findCall(calls, 'sendMessage');
     const text = String(send?.payload.text);
 
-    expect(text).toContain('⚠️ <b>پردازش انجام نشد</b>');
-    expect(text).toContain('متن خام ذخیره شد');
+    expect(text).toContain('⚠️ <b>Processing failed</b>');
+    expect(text).toContain('Your original text was saved');
     expect(replyKeyboard(send).inline_keyboard).toEqual([
-      [{ text: '🗑 حذف و لغو', callback_data: `capture:undo:${capture!.id}` }],
+      [{ text: '🗑 Undo capture', callback_data: `capture:undo:${capture!.id}` }],
     ]);
   });
 });
@@ -1025,13 +1039,13 @@ describe('Inline callback actions', () => {
     expect(storedTasks.every((task) => task.status === 'done')).toBe(true);
 
     const answer = findCall(calls, 'answerCallbackQuery');
-    expect(answer?.payload.text).toBe('✅ ۲ تسک انجام شد.');
+    expect(answer?.payload.text).toBe('✅ 2 tasks completed.');
 
     const edit = findCall(calls, 'editMessageReplyMarkup');
     expect(edit).toBeDefined();
     const keyboard = edit!.payload.reply_markup as InlineKeyboard;
     expect(keyboard.inline_keyboard).toEqual([
-      [{ text: '🗑 حذف و لغو', callback_data: `capture:undo:${bundle.capture.id}` }],
+      [{ text: '🗑 Undo capture', callback_data: `capture:undo:${bundle.capture.id}` }],
     ]);
   });
 
@@ -1070,11 +1084,11 @@ describe('Inline callback actions', () => {
     expect(connection.db.select().from(reminders).all()).toHaveLength(0);
 
     const answer = findCall(calls, 'answerCallbackQuery');
-    expect(answer?.payload.text).toBe('🗑 حذف شد.');
+    expect(answer?.payload.text).toBe('🗑 Deleted.');
 
     const edit = findCall(calls, 'editMessageText');
     expect(edit).toBeDefined();
-    expect(String(edit!.payload.text)).toContain('این ثبت لغو شد');
+    expect(String(edit!.payload.text)).toContain('Capture undone');
   });
 
   it('scopes callbacks to the capture owner', async () => {
@@ -1106,7 +1120,7 @@ describe('Inline callback actions', () => {
     expect(connection.db.select().from(tasks).all()).toHaveLength(1);
 
     const answer = findCall(calls, 'answerCallbackQuery');
-    expect(answer?.payload.text).toContain('پیدا نشد');
+    expect(answer?.payload.text).toContain('could not be found');
     expect(findCall(calls, 'editMessageText')).toBeUndefined();
   });
 });

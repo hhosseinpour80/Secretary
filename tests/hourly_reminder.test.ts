@@ -103,9 +103,9 @@ describe('Hourly task reminder scheduler', () => {
     const overdueMessage = String(sendMessage.mock.calls[0]?.[1]);
     const currentMessage = String(sendMessage.mock.calls[1]?.[1]);
 
-    expect(overdueMessage).toContain('⏰ <b>یادآور تسک</b>');
-    expect(overdueMessage).toContain('شنبه ۹ آبان ۱۴۰۵ — ساعت ۱۳:۵۹');
-    expect(currentMessage).toContain('شنبه ۹ آبان ۱۴۰۵ — ساعت ۱۴:۰۰');
+    expect(overdueMessage).toContain('⏰ <b>Task reminder</b>');
+    expect(overdueMessage).toContain('Saturday, 31 October 2026 · 13:59');
+    expect(currentMessage).toContain('Saturday, 31 October 2026 · 14:00');
     expect(currentMessage).not.toContain('<فوری>');
 
     const stored = connection.db.select().from(tasks).all();

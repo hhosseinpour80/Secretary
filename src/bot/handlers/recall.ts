@@ -78,13 +78,13 @@ const QUESTION_STARTERS = new Set([
 ]);
 
 const ASK_USAGE = [
-  '❓ <b>سؤالت چیه؟</b>',
-  'بعد از دستور بنویسش، مثلاً:',
-  '<code>/ask فردا چه جلسه‌ای دارم؟</code>',
+  '❓ <b>What would you like to know?</b>',
+  'Add your question after the command.',
+  '<code>/ask What meetings do I have tomorrow?</code>',
 ].join('\n');
 
 const RECALL_FAILURE =
-  '⚠️ <b>نتونستم جواب رو پیدا کنم.</b>\nیک بار دیگه امتحان کن یا سؤالت رو ساده‌تر بپرس.';
+  '⚠️ <b>I couldn’t answer that question.</b>\nTry again or rephrase your question.';
 
 const normalizeFirstToken = (text: string): string | null => {
   const normalized = text
@@ -130,7 +130,7 @@ const formatSources = (sources: readonly RecallSource[]): string | null => {
     .slice(0, 5)
     .map((source) => `${source.ref} ${escapeHtml(source.label.replace(/\s+/g, ' '))}`);
 
-  return `📚 <i>منابع: ${labels.join(' · ')}</i>`;
+  return `📚 <i>Sources: ${labels.join(' · ')}</i>`;
 };
 
 export const formatRecallReply = (result: RecallAnswer): string => {

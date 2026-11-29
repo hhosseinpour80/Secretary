@@ -1,10 +1,10 @@
 # Secretary
 
-Secretary is a self-hosted Telegram assistant for turning scattered messages and voice notes into tasks, calendar events, notes and reminders. It keeps records in SQLite, supports Persian input and Jalali dates, and is designed for quick capture from a private chat.
+Secretary is a self-hosted Telegram assistant for turning scattered messages and voice notes into tasks, calendar events, notes and reminders. It stores records in SQLite on your machine and is designed for quick capture from a private chat. The interface is in English. English and Persian input are supported, including Jalali dates in Persian messages.
 
 ## Try the demo
 
-Send a message such as «فردا ساعت ۱۰ با تیم جلسه دارم، گزارش رو تا ۹ بفرستم و ساعت ۸ یادم بنداز زنگ بزنم». Secretary confirms the entries in one reply. `/tasks` shows the report, `/events` shows the meeting, and the reminder arrives when it is due. «حذف و لغو» removes the saved entries and cancels their remaining reminders.
+Send a message such as “I have a team meeting tomorrow at 10 AM. Send the report by 9 AM, and remind me at 8 AM to call the venue.”. Secretary confirms the entries in one reply. `/tasks` shows the report, `/events` shows the meeting, and the reminder arrives when it is due. **Undo capture** removes the saved entries and cancels their remaining reminders.
 
 Run the same workflow with example data, a simulated Telegram API and stubbed AI responses. The test runs locally without credentials after installation and also checks voice capture.
 
@@ -31,7 +31,7 @@ Use Node.js 22.12+ on the 22 line, or Node.js 24, and npm. You will need a Teleg
 
 If your network uses an HTTP proxy, export your usual `HTTPS_PROXY` and `NO_PROXY` settings and start with `NODE_USE_ENV_PROXY=1 npm start` (Node.js 24.5+ or 22.21+).
 
-For a live smoke test, use a dedicated bot and a fresh `DATABASE_URL`. Send sample text and a short Persian voice note, verify `/tasks` and `/events`, and set a reminder a few minutes ahead. Use «حذف و لغو» on a test entry and check that it disappears from the lists.
+For a live smoke test, use a dedicated bot and a fresh `DATABASE_URL`. Send sample text and a short voice note, verify `/tasks` and `/events`, and set a reminder a few minutes ahead. Use **Undo capture** on a test entry and check that it disappears from the lists.
 
 | Command | What it does |
 | --- | --- |
@@ -45,7 +45,7 @@ For a live smoke test, use a dedicated bot and a fresh `DATABASE_URL`. Send samp
 ## Data and delivery
 
 - Telegram transports messages and voice notes. Only allowlisted users can use the bot in private chats. Removing an ID from `.env` and restarting also stops scheduled delivery to that user.
-- The database is stored at `DATABASE_URL` (`./data/secretary.db` by default). OpenRouter receives text for extraction and selected records for recall. Secretary requests providers marked for zero data retention and disallows providers that collect data for training. If the model has no eligible endpoint, set `AI_MODEL` to one that does and use `/retry`; model fallback requires `AI_FALLBACK_MODEL` in `.env`. If enabled, OpenAI or Groq receives audio for transcription and OpenAI receives agenda text for spoken briefings. Voice transcription currently defaults to Persian.
+- The database is stored at `DATABASE_URL` (`./data/secretary.db` by default). OpenRouter receives text for extraction and selected records for recall. Secretary requests providers marked for zero data retention and disallows providers that collect data for training. If the model has no eligible endpoint, set `AI_MODEL` to one that does and use `/retry`; model fallback requires `AI_FALLBACK_MODEL` in `.env`. If enabled, OpenAI or Groq receives audio for transcription and OpenAI receives agenda text for spoken briefings. Voice transcription uses automatic language detection. Bot menus and briefings show Gregorian dates in your configured time zone. Recall answers can follow the language of the question.
 - Secretary stores incoming text or the Telegram file ID before processing and deduplicates new Telegram messages by chat and message ID. Use `/retry` after an interruption. Undo removes the records created by that capture from SQLite. Messages previously sent to Telegram remain in the chat.
 - Reminders are marked sent after Telegram confirms delivery. Interrupted attempts can be retried, so an unconfirmed request that Telegram actually received can result in a duplicate. Multi-message morning briefings resume from the first part without a saved confirmation. Voice is optional and the text remains available if audio fails.
 - Keep `.env` and SQLite files out of Git. Before upgrading an existing installation, stop the bot and back up the SQLite database, including any WAL sidecars still present. Run a single instance per Telegram bot token.

@@ -1,7 +1,6 @@
 import type { Bot } from 'grammy';
 import type { Database } from '../../db/index.js';
 import { completeCaptureTasks, undoCaptureBundle } from '../../services/capture.js';
-import { toPersianDigits } from '../../services/time.js';
 import { buildEmptyKeyboard, buildUndoOnlyKeyboard } from '../formatters.js';
 
 export interface CallbackHandlerDependencies {
@@ -10,7 +9,7 @@ export interface CallbackHandlerDependencies {
 
 const CAPTURE_CALLBACK_PATTERN = /^capture:(undo|done):(\d+)$/;
 
-const NOT_FOUND_MESSAGE = 'این مورد پیدا نشد یا قبلاً حذف شده است.';
+const NOT_FOUND_MESSAGE = 'This capture was already removed or could not be found.';
 
 export const registerCallbackHandlers = (
   bot: Bot,
@@ -48,8 +47,8 @@ export const registerCallbackHandlers = (
         return;
       }
 
-      await ctx.answerCallbackQuery({ text: '🗑 حذف شد.' });
-      await ctx.editMessageText('🗑 <b>این ثبت لغو شد.</b>', {
+      await ctx.answerCallbackQuery({ text: '🗑 Deleted.' });
+      await ctx.editMessageText('🗑 <b>Capture undone.</b>', {
         parse_mode: 'HTML',
         reply_markup: buildEmptyKeyboard(),
       });
@@ -68,8 +67,8 @@ export const registerCallbackHandlers = (
     await ctx.answerCallbackQuery({
       text:
         completed > 0
-          ? `✅ ${toPersianDigits(String(completed))} تسک انجام شد.`
-          : 'تسکی در انتظار انجام نبود.',
+          ? `✅ ${completed} ${completed === 1 ? 'task' : 'tasks'} completed.`
+          : 'There were no open tasks to complete.',
     });
     await ctx.editMessageReplyMarkup({ reply_markup: buildUndoOnlyKeyboard(captureId) });
   });

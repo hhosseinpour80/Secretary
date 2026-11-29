@@ -4,7 +4,6 @@ import { extname, join } from 'node:path';
 import type { Bot, Context } from 'grammy';
 import { findRecoverableCapture } from '../../services/capture.js';
 import {
-  DEFAULT_STT_LANGUAGE,
   transcribeAudio,
   type TranscribeAudioFn,
 } from '../../services/stt.js';
@@ -87,7 +86,6 @@ export const registerVoiceHandlers = (
     const temporaryFile = await saveVoiceFile(ctx, fileId);
     try {
       return await transcribe(temporaryFile.path, {
-        language: DEFAULT_STT_LANGUAGE,
         mimeType,
         ...(mimeType === 'audio/ogg' ? { fileName: 'audio.ogg' } : {}),
       });
@@ -119,7 +117,7 @@ export const registerVoiceHandlers = (
     if (telegramId === undefined) return;
     const capture = findRecoverableCapture(captureDependencies.db, telegramId);
     if (!capture) {
-      await ctx.reply('موردی برای تلاش دوباره پیدا نشد.');
+      await ctx.reply('There is no capture to retry.');
       return;
     }
     await processStoredCapture(ctx, telegramId, capture, captureDependencies, transcribeTelegramFile);

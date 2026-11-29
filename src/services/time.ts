@@ -136,6 +136,21 @@ export const formatJalaliDisplay = (
   return buildJalaliDisplay(toZonedTime(parsed, timeZone));
 };
 
+export const formatDisplayDate = (
+  value: Date | string,
+  timeZone: string = TEHRAN_TIME_ZONE,
+): string => formatGregorian(toZonedTime(resolveDate(value), timeZone), 'EEEE, d MMMM yyyy');
+
+export const formatDisplayTime = (
+  value: Date | string,
+  timeZone: string = TEHRAN_TIME_ZONE,
+): string => formatGregorian(toZonedTime(resolveDate(value), timeZone), 'HH:mm');
+
+export const formatDisplayDateTime = (
+  value: Date | string,
+  timeZone: string = TEHRAN_TIME_ZONE,
+): string => `${formatDisplayDate(value, timeZone)} · ${formatDisplayTime(value, timeZone)}`;
+
 export const getTemporalContext = (
   now: Date = new Date(),
   timeZone: string = TEHRAN_TIME_ZONE,

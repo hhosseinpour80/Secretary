@@ -3,21 +3,20 @@ import type { Bot } from 'grammy';
 import type { Database } from '../../db/index.js';
 import { events, users, type Event } from '../../db/schema.js';
 import {
-  formatJalaliDate,
-  formatJalaliDisplay,
-  formatJalaliTime,
+  formatDisplayDate,
+  formatDisplayDateTime,
+  formatDisplayTime,
   getZonedDateKey,
   getZonedDayRange,
   TEHRAN_TIME_ZONE,
-  toPersianDigits,
 } from '../../services/time.js';
 import { escapeHtml } from '../formatters.js';
 
 export const EVENTS_LIST_LIMIT = 10;
 
 const EMPTY_EVENTS_MESSAGE = [
-  '📅 <b>رویدادی ثبت نشده.</b>',
-  'هر جلسه یا قرار آینده‌ای رو بفرست تا با تاریخ شمسی و ساعت اینجا نشون بدم.',
+  '📅 <b>No upcoming events.</b>',
+  'Send a meeting or appointment to add it here.',
 ].join('\n\n');
 
 export interface EventsHandlerDependencies {
@@ -63,28 +62,28 @@ const relativeDayLabel = (startAt: Date, now: Date, timeZone: string): string =>
   const todayKey = getZonedDateKey(now, timeZone);
 
   if (startKey === todayKey) {
-    return 'امروز';
+    return 'Today';
   }
 
   if (startKey === getZonedDateKey(getZonedDayRange(now, timeZone, 1).start, timeZone)) {
-    return 'فردا';
+    return 'Tomorrow';
   }
 
   return '';
 };
 
 const formatEventTime = (event: Event, timeZone: string): string => {
-  const startLabel = formatJalaliTime(event.startAt, timeZone);
+  const startLabel = formatDisplayTime(event.startAt, timeZone);
 
   if (!event.endAt) {
     return startLabel;
   }
 
   if (getZonedDateKey(event.endAt, timeZone) === getZonedDateKey(event.startAt, timeZone)) {
-    return `${startLabel}–${formatJalaliTime(event.endAt, timeZone)}`;
+    return `${startLabel}–${formatDisplayTime(event.endAt, timeZone)}`;
   }
 
-  return `${startLabel} تا ${formatJalaliDisplay(event.endAt.toISOString(), timeZone)}`;
+  return `${startLabel} to ${formatDisplayDateTime(event.endAt.toISOString(), timeZone)}`;
 };
 
 const formatEventLine = (event: Event, timeZone: string): string => {
@@ -126,11 +125,11 @@ export const buildEventsView = (
     return { text: EMPTY_EVENTS_MESSAGE };
   }
 
-  const heading = `📅 <b>رویدادها</b> · ${toPersianDigits(String(upcomingEvents.length))} مورد`;
+  const heading = `📅 <b>Events</b> · ${upcomingEvents.length}`;
   const daySections = groupByDay(upcomingEvents, timeZone).map((dayEvents) => {
     const first = dayEvents[0]!;
     const relative = relativeDayLabel(first.startAt, now, timeZone);
-    const dateLabel = escapeHtml(formatJalaliDate(first.startAt, timeZone));
+    const dateLabel = escapeHtml(formatDisplayDate(first.startAt, timeZone));
     const title = relative ? `${relative} · ${dateLabel}` : dateLabel;
 
     return [
